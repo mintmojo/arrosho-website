@@ -3,48 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prompts · Arrosho</title>
-<meta name="theme-color" content="#16130f">
+<title>Unqualified · Arrosho</title>
+<meta name="theme-color" content="#1e2c31">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#16130f;--card:#211d17;--line:#3a332a;--ink:#f3ece0;--dim:#a99d8b;--acc:#f0a63a;--ok:#7fc48a;--bad:#e07a6a}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+:root{--bg:#1e2c31;--card:#2B3F45;--card2:#3E442B;--line:rgba(230,232,228,.14);--ink:#F4EEE1;--dim:#A1B0AB;--acc:#EFE4CC;--acc2:#3F9EAF;--ok:#9ccfa3;--bad:#D2553F}
+*{box-sizing:border-box}html,body{margin:0;background:linear-gradient(160deg,#24343A,#1b2529 60%,#23260F);background-color:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px 48px}
-h1{font:700 2rem/1.1 Fraunces,serif;margin:8px 0 4px}h2{font:600 1.05rem Inter;margin:28px 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-size:.78rem}
+h1{font:800 2.1rem/1.05 Archivo,sans-serif;margin:8px 0 6px;letter-spacing:-.01em}h2{font:700 .78rem Archivo;margin:28px 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em}
 p.sub{color:var(--dim);margin:0 0 24px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
 label{display:block;font-size:.85rem;color:var(--dim);margin:12px 0 6px}
-input,textarea{width:100%;font:inherit;color:var(--ink);background:#14110d;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:rgba(27,31,10,.35);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
-input.big{font:700 2rem Fraunces,serif;text-align:center;letter-spacing:.15em;text-transform:uppercase}
-button{font:600 1rem Inter;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--acc);color:#1b1408}
+input.big{font:800 2rem Archivo,sans-serif;text-align:center;letter-spacing:.15em;text-transform:uppercase}
+input::placeholder,textarea::placeholder{color:rgba(239,228,204,.3)}
+button{font:700 1rem Archivo,sans-serif;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:var(--acc);color:#1B1F0A}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button.sm{padding:6px 10px;font-size:.85rem}button:disabled{opacity:.5}
+button.sm{padding:7px 10px;font-size:.85rem;white-space:nowrap}button:disabled{opacity:.5}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.full{width:100%;margin-top:16px}
 .err{color:var(--bad);min-height:1.4em;margin-top:10px;font-size:.92rem}.ok{color:var(--ok)}
-.prompt{font:500 1.7rem/1.25 Fraunces,serif;margin:8px 0 4px;white-space:pre-wrap}
-.num{color:var(--acc);font:700 .9rem Inter;letter-spacing:.1em;text-transform:uppercase}
+.stage{min-height:calc(100svh - 72px);display:flex;flex-direction:column}
+.stage .card.big{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:32px 22px;background:linear-gradient(170deg,#2B3F45,#3A555F)}
+.prompt{font:800 clamp(2rem,9vw,3.2rem)/1.12 Archivo,sans-serif;margin:14px 0 6px;white-space:pre-wrap;color:var(--acc);overflow-wrap:break-word}
+.num{color:var(--dim);font:700 .85rem Archivo;letter-spacing:.14em;text-transform:uppercase}
 .links{display:flex;gap:18px;justify-content:center;margin-top:28px;font-size:.9rem}
 a{color:var(--acc)}
 .item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}.item .t{flex:1;white-space:pre-wrap;word-break:break-word}
 .item .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .tag{font-size:.72rem;color:var(--dim)}
-.code{font:700 3rem Fraunces,serif;letter-spacing:.12em;color:var(--acc);text-align:center}
+.code{font:800 3.2rem Archivo,sans-serif;letter-spacing:.14em;color:var(--acc);text-align:center}
 .empty{color:var(--dim);font-size:.9rem}
-table{width:100%;border-collapse:collapse;font-size:.92rem}td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-child{color:var(--acc);font-weight:600;width:3em}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}td:first-child{color:var(--acc);font-weight:700;width:3em}
 [hidden]{display:none!important}
+body.onstage main{max-width:none;padding:0}
+.st{height:100svh;display:flex;flex-direction:column;background:#0f1517}
+.st-top{display:flex;align-items:center;gap:14px;padding:10px 16px;color:var(--dim);font-size:.85rem}.st-top span:first-child{flex:1}.st-top b{color:var(--acc)}
+.tm{font:800 1.4rem Archivo,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
+.st-main{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+.st-img{max-width:100%;max-height:100%;object-fit:contain}
+.st-who{position:absolute;left:16px;top:8px;font:800 1.2rem Archivo;color:var(--acc);background:rgba(15,21,23,.7);padding:4px 10px;border-radius:10px}
+.st-idle{text-align:center;padding:16px}.st-big{font:800 clamp(4rem,16vw,10rem)/1 Archivo,sans-serif;color:var(--acc);letter-spacing:.06em;margin:10px 0}
+.st-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.st-bar>button{flex:0 0 auto}.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.chips .done{opacity:.4}
+.clicker button{font-size:2.4rem;padding:26px 0}
+
+html{background:#1e2c31}body{min-height:100vh;background-attachment:fixed}
 </style>
 </head>
 <body><main id="app"></main>
 <script>
 // ---- config ---------------------------------------------------------------
-const API = new URLSearchParams(location.search).get("api") || "https://prompts-api.ethanrholbrook14.workers.dev";
+const API = new URLSearchParams(location.search).get("api") || "https://prompts-api.arrosho.workers.dev";
 const qs = new URLSearchParams(location.search);
 const store = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}},
   sget(k){try{return sessionStorage.getItem(k)}catch{return null}}, sset(k,v){try{sessionStorage.setItem(k,v)}catch{}} };
@@ -66,13 +82,13 @@ const joinLink = (c) => location.origin + base + "?c=" + c;
 function viewJoin(){
   const c = lobbyCode();
   app.innerHTML = `
-  <h1>Your prompt</h1><p class="sub">Type your lobby code and the number you were given.</p>
+  <h1>Unqualified</h1><p class="sub">Type your lobby code and the number you were given.</p>
   <form class="card" id="f">
     <label>Lobby code</label><input class="big" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" value="${esc(c)}" placeholder="ABCD">
     <label>Your number</label><input class="big" id="num" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="#">
     <button class="full">See my prompt</button><div class="err" id="e"></div>
   </form>
-  <div class="links"><a href="#submit">Submit a prompt</a><a href="${base}host/">Host</a></div>`;
+  <div class="links"><a href="#submit">Submit a prompt</a><a href="#deck">Bring a deck</a><a href="${base}host/">Host</a></div>`;
   $(c ? "#num" : "#code").focus();
   $("#f").onsubmit = async (ev) => {
     ev.preventDefault();
@@ -82,16 +98,138 @@ function viewJoin(){
     catch(e){ $("#e").textContent = e.message; }
   };
 }
-function viewPrompt(code, d){
-  app.innerHTML = `
-  <div class="card" style="margin-top:40px;padding:28px 22px">
-    <div class="num">Number ${esc(d.number)}</div>
-    <div class="prompt">${esc(d.prompt)}</div>
+let poll = null, live = null;
+// Live connection to the lobby (WebSocket). Reconnects on its own; one at a time.
+function connectLive(code, onMsg){
+  if (live) live.stop();
+  let ws, ping, stopped = false, tries = 0;
+  const open = () => {
+    if (stopped) return;
+    ws = new WebSocket(API.replace(/^http/, "ws") + `/lobby/${code}/live`);
+    ws.onopen = () => { tries = 0; ping = setInterval(() => { try { ws.send("ping"); } catch {} }, 25000); };
+    ws.onmessage = (e) => { if (e.data === "pong") return; try { onMsg(JSON.parse(e.data)); } catch {} };
+    ws.onclose = () => { clearInterval(ping); if (!stopped) setTimeout(open, Math.min(8000, 500 * 2 ** tries++)); };
+  };
+  open();
+  live = { stop(){ stopped = true; clearInterval(ping); try { ws.close(); } catch {} live = null; } };
+  return live;
+}
+function viewPrompt(code, d, fresh){
+  clearInterval(poll);
+  app.innerHTML = `<div class="stage">
+  <div class="card big">
+    <div class="num" id="up">Number ${esc(d.number)}${fresh ? ` · <span class="ok">New round</span>` : ""}</div>
+    <div class="prompt" id="pt">${esc(d.prompt)}</div>
+    <div class="err" id="pe"></div>
   </div>
-  <div class="row" style="margin-top:12px"><button class="ghost" id="again">Check again</button><button class="ghost" id="out">Done</button></div>
-  <div class="links"><a href="#submit">Submit a prompt</a></div>`;
-  $("#again").onclick = async () => { try { viewPrompt(code, await call(`/lobby/${code}/player`, {number:d.number})); } catch(e){ alert(e.message); } };
-  $("#out").onclick = viewJoin;
+  <div id="clicker" hidden>
+    <div class="tag" style="text-align:center;margin:6px 0" id="sl"></div>
+    <div class="row clicker"><button id="prev" aria-label="Previous slide">◀</button><button id="nxt" aria-label="Next slide">▶</button></div>
+  </div>
+  <div id="idle">
+    <div class="tag" style="text-align:center;margin:6px 0 10px">Updates by itself if the host reshuffles.</div>
+    <div class="row"><button class="ghost" id="out">Done</button><button class="ghost" onclick="location.hash='submit'">Submit a prompt</button></div>
+  </div>
+  </div>`;
+  $("#out").onclick = () => { clearInterval(poll); live && live.stop(); viewJoin(); };
+  const nav = async (dir) => {
+    try { await call(`/lobby/${code}/nav`, {number:d.number, dir}); if (navigator.vibrate) navigator.vibrate(20); }
+    catch(e){ $("#pe").textContent = e.message; }
+  };
+  $("#prev").onclick = () => nav(-1); $("#nxt").onclick = () => nav(1);
+  let wasUp = false;
+  connectLive(code, (m) => {
+    if (!$("#clicker")) return;
+    const t = m.turn, up = !!(t && !t.ended && t.number === d.number);
+    $("#clicker").hidden = !up; $("#idle").hidden = up;
+    $("#up").innerHTML = up ? `<span class="ok">You're up!</span> · Number ${esc(d.number)}` : `Number ${esc(d.number)}`;
+    if (up) $("#sl").textContent = `Slide ${t.slide + 1} of ${t.slides} · ${t.title}`;
+    if (up && !wasUp && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    wasUp = up;
+    if (m.round !== d.round && m.round) check();
+  });
+  const check = async () => {
+    if (document.hidden || !$("#pt")) return;
+    try {
+      const n = await call(`/lobby/${code}/player`, {number:d.number});
+      if (n.round !== d.round || n.prompt !== d.prompt) { viewPrompt(code, n, true); if (navigator.vibrate) navigator.vibrate(150); }
+      else $("#pe").textContent = "";
+    } catch(e){ $("#pe").textContent = e.message; }
+  };
+  poll = setInterval(check, 8000);
+}
+
+// ---- anyone: bring a deck (PDF or images) ----------------------------------
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+function loadPdfJs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((res, rej) => {
+    const sc = document.createElement("script"); sc.src = PDFJS + "pdf.min.js";
+    sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; res(pdfjsLib); };
+    sc.onerror = () => rej(new Error("Couldn't load the PDF reader. Check your connection."));
+    document.head.appendChild(sc);
+  });
+}
+const toJpeg = (canvas) => new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.82));
+function fitCanvas(w, h, max = 1600){ const k = Math.min(1, max / Math.max(w, h)); const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k); return [c, k]; }
+async function filesToSlides(files, progress){
+  const out = [];
+  for (const f of files) {
+    if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
+      const lib = await loadPdfJs();
+      const pdf = await lib.getDocument({data: await f.arrayBuffer()}).promise;
+      for (let i = 1; i <= pdf.numPages; i++) {
+        progress(`Reading slide ${out.length + 1}…`);
+        const page = await pdf.getPage(i), vp0 = page.getViewport({scale: 1});
+        const [c, k] = fitCanvas(vp0.width * 3, vp0.height * 3);
+        await page.render({canvasContext: c.getContext("2d"), viewport: page.getViewport({scale: 3 * k})}).promise;
+        out.push(await toJpeg(c));
+      }
+    } else if (f.type.startsWith("image/")) {
+      progress(`Reading slide ${out.length + 1}…`);
+      const bmp = await createImageBitmap(f);
+      const [c] = fitCanvas(bmp.width, bmp.height); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      out.push(await toJpeg(c));
+    }
+  }
+  return out;
+}
+function viewDeck(){
+  app.innerHTML = `
+  <h1>Bring a deck</h1><p class="sub">It goes into tonight's pile and gets dealt at random, so someone else might present it.</p>
+  <form class="card" id="f">
+    <label>Lobby code</label><input class="big" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" value="${esc(lobbyCode())}" placeholder="ABCD">
+    <label>Deck title</label><input id="ti" maxlength="80" placeholder="The History of Socks">
+    <label>Your name (optional)</label><input id="by" maxlength="40" value="${esc(store.get("pg_name")||"")}">
+    <label>Slides: a PDF, or images in order</label><input id="fi" type="file" accept="application/pdf,image/*" multiple>
+    <div class="tag" style="margin-top:6px">From PowerPoint, Keynote or Google Slides: export or download as PDF. Up to 40 slides.</div>
+    <button class="full" id="go">Upload deck</button><div class="err" id="e"></div>
+  </form>
+  <div class="links"><a href="#">Back</a></div>`;
+  $("#f").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const code = $("#code").value.trim().toUpperCase(), files = [...$("#fi").files];
+    const say = (t, ok) => $("#e").innerHTML = ok ? `<span class="ok">${esc(t)}</span>` : esc(t);
+    if (code.length !== 4 || !files.length) return say("Enter the code and pick your slides.");
+    $("#go").disabled = true;
+    try {
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
+      const slides = await filesToSlides(files, (t) => say(t, true));
+      if (!slides.length) throw new Error("Couldn't find any slides in that file.");
+      if (slides.length > 40) throw new Error(`That's ${slides.length} slides. The max is 40.`);
+      say(`Uploading ${slides.length} slides…`, true);
+      const fd = new FormData();
+      fd.append("title", $("#ti").value.trim() || files[0].name.replace(/\.[^.]+$/, ""));
+      fd.append("by", $("#by").value.trim());
+      slides.forEach((b, i) => fd.append("slide" + i, b, `slide${i}.jpg`));
+      let r; try { r = await fetch(`${API}/lobby/${code}/deck`, {method:"POST", body:fd}); } catch { throw new Error("Can't reach the server. Check your connection."); }
+      const d = await r.json().catch(()=>({}));
+      if (!r.ok) throw new Error(d.error || "Upload failed");
+      store.set("pg_code", code); store.set("pg_name", $("#by").value.trim());
+      say(`Uploaded ${d.count} slides. It's in the pile.`, true); $("#fi").value = "";
+    } catch(e){ say(e.message); }
+    $("#go").disabled = false;
+  };
 }
 
 // ---- anyone: submit a prompt to a lobby ------------------------------------
@@ -166,6 +304,14 @@ function renderHost(){
     ${s.count && H.showMap ? `<table style="margin-top:10px">${map}</table>` : ""}
   </div>
 
+  <h2>Stage · ${(s.decks||[]).filter(d=>d.status==="active").length} deck${(s.decks||[]).filter(d=>d.status==="active").length===1?"":"s"}</h2>
+  <div class="card">
+    <button class="full" id="stage" style="margin-top:0">Open stage on this device</button>
+    <div class="tag" style="margin:8px 0 4px">Open it on whatever's hooked to the TV. Anyone can add a deck from the player page with "Bring a deck."</div>
+    ${list((s.decks||[]).filter(d=>d.status==="active"), d => `<div class="item"><div class="t">${esc(d.title)}<div class="tag">${d.count} slides${d.by ? " · " + esc(d.by) : ""}</div></div><div class="acts"><button class="ghost sm" data-deck="${d.id}" data-dst="unused">Set aside</button></div></div>`, "No decks yet.")}
+    ${(s.decks||[]).some(d=>d.status==="unused") ? `<div class="tag" style="margin-top:12px">SET ASIDE</div>` + (s.decks.filter(d=>d.status==="unused").map(d => `<div class="item"><div class="t">${esc(d.title)}<div class="tag">${d.count} slides${d.by ? " · " + esc(d.by) : ""}</div></div><div class="acts"><button class="ghost sm" data-deck="${d.id}" data-dst="active">Use again</button></div></div>`).join("")) : ""}
+  </div>
+
   <h2>Submitted · ${pending.length} waiting</h2>
   <div class="card">${list(pending, p => item(p, btn(p.id,"active","Use","sm") + btn(p.id,"unused","Don't use")), "No submissions yet. Share the link above and people can send some.")}</div>
 
@@ -181,6 +327,8 @@ function renderHost(){
 
   $("#copy").onclick = () => navigator.clipboard?.writeText(joinLink(H.code)).then(()=>$("#copy").textContent="Copied");
   $("#refresh").onclick = () => act("get");
+  $("#stage").onclick = () => { location.hash = "stage"; };
+  app.querySelectorAll("[data-deck]").forEach(b => b.onclick = () => act("deck", {id:+b.dataset.deck, status:b.dataset.dst}));
   $("#lo").onclick = () => { store.sset("pg_host",""); H = null; viewHostLogin(); };
   $("#go").onclick = () => { const count = $("#cnt").value.trim();
     if (s.count && !confirm("Reshuffle? Everyone's number will point to a new prompt.")) return;
@@ -193,15 +341,74 @@ function renderHost(){
     if (t && t.trim() && t !== p.text) act("edit", {id:p.id, text:t}); });
 }
 
+
+// ---- stage (the TV screen) -------------------------------------------------
+const fmt = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+function viewStage(){
+  document.body.classList.add("onstage");
+  let S = null, t0 = 0, tick = null, shownV = null;
+  const slideUrl = (t, i) => `${API}/lobby/${H.code}/slide/${t.deck}/${i}`;
+  app.innerHTML = `<div class="st">
+    <div class="st-top"><span>Lobby <b>${esc(H.code)}</b> · ${esc(location.host + base)}</span><span id="tm" class="tm"></span><button class="ghost sm" id="exit">Exit</button></div>
+    <div class="st-main" id="main"></div>
+    <div class="st-bar" id="bar"></div>
+    <div class="err" id="se" style="text-align:center"></div>
+  </div>`;
+  const leave = () => { clearInterval(tick); live && live.stop(); document.body.classList.remove("onstage"); removeEventListener("keydown", key); };
+  $("#exit").onclick = () => { leave(); location.hash = "host"; };
+  const act2 = async (action, extra = {}) => {
+    try { $("#se").textContent = ""; H.state = await call(`/lobby/${H.code}/host`, {password:H.password, action, ...extra}); }
+    catch(e){ $("#se").textContent = e.message; }
+  };
+  const key = (e) => {
+    if (!$("#main")) return removeEventListener("keydown", key);
+    const t = S && S.turn; if (!t || t.ended) return;
+    if (["ArrowRight","PageDown"," "].includes(e.key)) { e.preventDefault(); act2("go", {dir:1}); }
+    if (["ArrowLeft","PageUp"].includes(e.key)) { e.preventDefault(); act2("go", {dir:-1}); }
+  };
+  addEventListener("keydown", key);
+  const render = () => {
+    const t = S.turn, running = t && !t.ended;
+    if (t && t.v !== shownV) { shownV = t.v; for (let i = 0; i < t.slides; i++) { const im = new Image(); im.src = slideUrl(t, i); } }
+    if (running) {
+      $("#main").innerHTML = `<img class="st-img" src="${slideUrl(t, t.slide)}" alt="Slide ${t.slide + 1}"><div class="st-who">#${t.number}</div>`;
+      $("#bar").innerHTML = `<button class="ghost" id="pv">◀</button><span class="tag">Slide ${t.slide + 1} / ${t.slides} · ${esc(t.title)}</span><button class="ghost" id="nx">▶</button><button id="end">End talk</button>`;
+      $("#pv").onclick = () => act2("go", {dir:-1}); $("#nx").onclick = () => act2("go", {dir:1}); $("#end").onclick = () => act2("end");
+      return;
+    }
+    const nums = []; for (let i = 1; i <= S.count; i++) nums.push(i);
+    $("#main").innerHTML = t
+      ? `<div class="st-idle"><div class="num">Number ${t.number} · ${esc(t.title)}</div><div class="st-big">${fmt(t.elapsed)}</div><div class="tag">Talk time. Argue about it.</div></div>`
+      : `<div class="st-idle"><div class="num">Unqualified</div><div class="st-big">${esc(H.code)}</div><div class="tag">Join at ${esc(location.host + base)} · ${S.decks} deck${S.decks===1?"":"s"} ready</div></div>`;
+    $("#bar").innerHTML = S.count
+      ? `<button id="rnd">Next up (random)</button><div class="chips">${nums.map(n => `<button class="ghost sm${S.presented.includes(n) ? " done" : ""}" data-n="${n}">${n}</button>`).join("")}</div>`
+      : `<span class="tag">Hand out prompts on the host screen first.</span>`;
+    $("#rnd") && ($("#rnd").onclick = () => act2("next"));
+    app.querySelectorAll("[data-n]").forEach(b => b.onclick = () => act2("next", {number:+b.dataset.n}));
+  };
+  clearInterval(tick);
+  tick = setInterval(() => { if (!$("#tm")) return clearInterval(tick); const t = S && S.turn; $("#tm").textContent = t && !t.ended ? fmt(Date.now() - t0) : ""; }, 250);
+  connectLive(H.code, (m) => { S = m; if (m.turn && !m.turn.ended) t0 = Date.now() - m.turn.elapsed; if ($("#main")) render(); });
+}
+
 // ---- routing ---------------------------------------------------------------
 function route(){
+  document.body.classList.remove("onstage");
+  if (location.hash === "#stage") {
+    if (H) return viewStage();
+    const saved = JSON.parse(store.sget("pg_host") || "null");
+    if (saved && saved.code) return openHost(saved.code, saved.password).then(viewStage).catch(viewHostLogin);
+    location.hash = "host"; return;
+  }
   if (/\/host\/?$/.test(location.pathname) || location.hash === "#host") {
     const saved = JSON.parse(store.sget("pg_host") || "null");
     if (H) return renderHost();
     if (saved && saved.code) return openHost(saved.code, saved.password).catch(viewHostLogin);
     return viewHostLogin();
   }
+  if (live && location.hash !== "") live.stop();
   if (location.hash === "#submit") return viewSubmit();
+  if (location.hash === "#deck") return viewDeck();
   viewJoin();
 }
 addEventListener("hashchange", route); route();

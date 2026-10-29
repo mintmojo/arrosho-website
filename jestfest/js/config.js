@@ -9,7 +9,7 @@
 //   if it ends up on its own subdomain.) Nothing else in this app needs to
 //   change — every module imports RELAY_URL from here.
 // ============================================================================
-export const RELAY_URL_PROD = 'wss://jestfest-relay.ethanrholbrook14.workers.dev';
+export const RELAY_URL_PROD = 'wss://jestfest-relay.arrosho.workers.dev';
 
 // Local-dev fallback. When this client itself is being served from
 // localhost/127.0.0.1 (e.g. `python3 -m http.server` in this folder) it

@@ -436,10 +436,10 @@ async function main() {
   assert(carolGone !== null, "Carol's seat is fully released (removed from the room roster) once her reconnect grace expires");
 
   // --- final round ---------------------------------------------------------
-  log("\n-- final Kwiplash! round --");
+  log("\n-- final Smart Mouth! round --");
   const finalWriting = await display.waitFor((m) => m.t === "display" && m.view === "writing", { sinceMark: dMark, timeoutMs: 5000 });
   dMark = display.mark();
-  assert(finalWriting.data.round === "Kwiplash!", `final round is labeled "Kwiplash!" (got "${finalWriting.data.round}")`);
+  assert(finalWriting.data.round === "Smart Mouth!", `final round is labeled "Smart Mouth!" (got "${finalWriting.data.round}")`);
   assert(finalWriting.data.totalPlayers === 3, `final round's writing set has exactly 3 authors now that Carol has left (got ${finalWriting.data.totalPlayers})`);
 
   const remaining = ["Alice", "Bob", "Dave"];

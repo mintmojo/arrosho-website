@@ -383,7 +383,7 @@ function controllerFinalReveal(data, api) {
 
 export default {
   id: 'kwiplash',
-  title: 'Kwiplash',
+  title: 'Smart Mouth',
   blurb: 'One prompt, two answers, everyone else votes on the funnier one.',
   display: {
     writing: displayWriting,

@@ -25,7 +25,7 @@ import { renderGameFrame, makeApi, showToast, renderConnBanner } from './shell.j
 const GAME_LIBRARY = [
   {
     id: 'kwiplash',
-    title: 'Kwiplash',
+    title: 'Smart Mouth',
     blurb: 'One prompt, two answers, everyone else votes on the funnier one.',
     minPlayers: 3,
   },

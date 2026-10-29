@@ -112,7 +112,7 @@ const ROUND_CONFIG = [
   { label: "Round 1", pointsPerVote: 100, landslideBonus: 100, writingMs: 60_000 },
   { label: "Round 2", pointsPerVote: 200, landslideBonus: 200, writingMs: 75_000 },
 ];
-const FINAL_CONFIG = { label: "Kwiplash!", gold: 300, silver: 150, bronze: 50, writingMs: 90_000 };
+const FINAL_CONFIG = { label: "Smart Mouth!", gold: 300, silver: 150, bronze: 50, writingMs: 90_000 };
 
 // Not spec'd by Kwiplash.md at all (only the writing timer is). A voting
 // timer exists purely so the round can't stall forever on a connected
@@ -142,7 +142,7 @@ function sanitizeAnswer(text) {
 
 export default class Kwiplash {
   static id = "kwiplash";
-  static title = "Kwiplash";
+  static title = "Smart Mouth";
   static minPlayers = 3;
   static maxPlayers = null;
   // Kwiplash.md's pairing/exclusion mechanic is decided at round-build
