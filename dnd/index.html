@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Arrosho — D&amp;D Tracker</title>
+<meta name="description" content="HP, Mana and Gold counters for the table.">
+<meta name="theme-color" content="#23260F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--white:#E6E8E4;--app-h:100vh;}
+  @supports (height:100dvh){:root{--app-h:100dvh;}}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;}
+  body{font-family:'Inter',sans-serif;background:#23260F;color:var(--white);
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+  .board{position:fixed;inset:0;height:var(--app-h);display:flex;flex-direction:column;}
+  .counter{position:relative;flex:1 1 33.33%;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));}
+  .counter::before{content:"";position:absolute;inset:0;z-index:0;}
+  .counter::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");}
+  #hp::before{background:linear-gradient(155deg,#3A1410 0%,#7A2A20 50%,#D2553F 100%);}
+  #mana::before{background:linear-gradient(155deg,#141E3A 0%,#24407A 50%,#4F7FD2 100%);}
+  #gold::before{background:linear-gradient(155deg,#3A3010 0%,#8A6E1C 50%,#E0B83F 100%);}
+  .counter+.counter{border-top:1px solid rgba(0,0,0,0.25);}
+  .inner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;width:100%;max-width:520px;}
+  .mid{display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .label{font-family:'Archivo',sans-serif;font-weight:800;font-size:13px;letter-spacing:0.22em;text-transform:uppercase;opacity:0.8;}
+  .value{font-family:'Archivo Black',sans-serif;font-size:clamp(64px,16vh,140px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0.02em;}
+  .btn{width:72px;height:72px;border-radius:50%;border:1px solid rgba(230,232,228,0.35);background:rgba(0,0,0,0.18);
+    color:var(--white);font-family:'Archivo Black',sans-serif;font-size:34px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:transform .08s ease,background .15s ease;}
+  .btn:active{transform:scale(0.92);background:rgba(0,0,0,0.32);}
+  .hint{font-size:10px;opacity:0.5;letter-spacing:0.08em;}
+</style>
+</head>
+<body>
+<div class="board">
+  <section class="counter" id="hp"><div class="inner">
+    <button class="btn" data-d="-1" aria-label="Decrease HP">−</button>
+    <div class="mid"><div class="label">HP</div><div class="value">00</div></div>
+    <button class="btn" data-d="1" aria-label="Increase HP">+</button></div></section>
+  <section class="counter" id="mana"><div class="inner">
+    <button class="btn" data-d="-1" aria-label="Decrease Mana">−</button>
+    <div class="mid"><div class="label">Mana</div><div class="value">00</div></div>
+    <button class="btn" data-d="1" aria-label="Increase Mana">+</button></div></section>
+  <section class="counter" id="gold"><div class="inner">
+    <button class="btn" data-d="-1" aria-label="Decrease Gold">−</button>
+    <div class="mid"><div class="label">Gold</div><div class="value">00</div></div>
+    <button class="btn" data-d="1" aria-label="Increase Gold">+</button></div></section>
+</div>
+<script>
+(function(){
+  var KEY='arrosho-dnd-v1', state={hp:0,mana:0,gold:0};
+  try{var s=JSON.parse(localStorage.getItem(KEY)); if(s) for(var k in state) if(typeof s[k]==='number') state[k]=s[k];}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  function render(id){document.querySelector('#'+id+' .value').textContent=String(state[id]).padStart(2,'0');}
+  Object.keys(state).forEach(function(id){
+    var el=document.getElementById(id); render(id);
+    el.querySelectorAll('.btn').forEach(function(b){
+      var d=+b.dataset.d, hold, rep;
+      function step(){state[id]=Math.max(0,Math.min(99,state[id]+d)); render(id); save();}
+      function stop(){clearTimeout(hold);clearInterval(rep);}
+      b.addEventListener('pointerdown',function(e){e.preventDefault();step();hold=setTimeout(function(){rep=setInterval(step,80);},400);});
+      ['pointerup','pointerleave','pointercancel'].forEach(function(ev){b.addEventListener(ev,stop);});
+    });
+  });
+  document.addEventListener('dblclick',function(e){e.preventDefault();});
+})();
+</script>
+</body>
+</html>
