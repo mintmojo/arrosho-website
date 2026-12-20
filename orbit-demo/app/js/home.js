@@ -203,7 +203,7 @@ export function homeScreen(ctx) {
     const s = store.s, v = s.view;
     // free button
     if (freeNow(s)) { freeBtn.className = 'freebtn on'; freeBtn.textContent = 'Free until ' + fmtClock(s.free.until); freeBtn.setAttribute('aria-label', 'Free until ' + fmtClock(s.free.until) + '. Tap to change'); }
-    else { freeBtn.className = 'freebtn'; freeBtn.textContent = 'FREE'; freeBtn.setAttribute('aria-label', 'Turn on Free'); }
+    else { freeBtn.className = 'freebtn'; freeBtn.textContent = 'FREE?'; freeBtn.setAttribute('aria-label', 'Free? Turn on Free-floating'); }
     // tabs
     tabs.replaceChildren(...[['pulls', 'Pulls'], ['friends', 'Friends'], ['plans', 'Plans']].map(([k, label]) =>
       h('button', { class: 'tab' + (v === k ? ' on' : ''), 'aria-pressed': String(v === k), onclick: () => switchView(k) }, label)));
@@ -572,9 +572,12 @@ export function homeScreen(ctx) {
   return {
     el,
     // for the tutorial tooltips
-    tipTarget(n) {
-      if (n === 0) return tabs;
-      if (n === 1) return world.querySelector('[data-sun]') || space;
+    tipTarget(at) {
+      if (at === 'tabs') return tabs;
+      if (at === 'sun') return world.querySelector('[data-sun]') || space;
+      if (at === 'free') return freeBtn;
+      if (at === 'me') return meBtn;
+      if (at === 'friends') return tabs.children[1] || tabs;
       return plusBtn;
     },
     destroy() { unsub(); ro.disconnect(); tick(); clearInterval(planTick); if (ui.detailClose) ui.detailClose(); }

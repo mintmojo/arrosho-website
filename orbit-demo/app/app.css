@@ -216,7 +216,10 @@ html,body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 .tut{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;touch-action:pan-y;padding:calc(var(--sat) + 30px) 26px calc(var(--sab) + 24px);animation:fade .2s ease both}
 .tut .art{flex:1;min-height:180px;display:flex;align-items:center;justify-content:center;position:relative}
 .tut .welcome{font-family:var(--ui);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accentText);margin-bottom:10px}
-.tut .txt{font-family:var(--pull);font-size:clamp(28px,8.4vw,36px);line-height:1.08;min-height:5.5em}
+.tut .txt{font-family:var(--pull)}
+.tut .txt .big{font-size:clamp(28px,8.4vw,36px);line-height:1.08}
+.tut .txt .sub{font-size:clamp(18px,5.4vw,22px);line-height:1.22;color:rgba(242,240,235,.78);margin-top:12px}
+@media (max-height:700px){.tut .txt .big{font-size:clamp(24px,7.4vw,30px)}.tut .txt .sub{font-size:clamp(16px,4.9vw,19px);margin-top:8px}.tut .art{min-height:130px}}
 .tut .dots{display:flex;gap:6px;justify-content:center;margin:18px 0}
 .tut .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
 .tut .dots i.on{background:var(--fg)}
