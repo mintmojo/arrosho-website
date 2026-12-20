@@ -3,30 +3,23 @@
 // Everything here is fake. Nothing is fetched or sent anywhere.
 
 // ---------- Names ----------
-// Two name sets, switched in the app's hidden menu. John Pork and Jimmy Dean stay the same in both.
-// Normal names avoid everyone on the interview list.
+// One set of plain names (the meme set was dropped on 2026-12-20). Names avoid everyone on the interview list.
+// The account is John Smith; Mike Davis is who a link-joiner signs in as.
 export const NAMES = {
   normal: {
-    john: ['John Pork', 'JP'], jimmy: ['Jimmy Dean', 'JD'],
+    john: ['John Smith', 'JS'], jimmy: ['Mike Davis', 'MD'],
     maya: ['Maya', 'MC'], daniel: ['Daniel', 'DR'], priya: ['Priya', 'PS'], marcus: ['Marcus', 'MJ'],
     sofia: ['Sofia', 'SR'], omar: ['Omar', 'OK'], hannah: ['Hannah', 'HL'], leo: ['Leo', 'LM'],
     grace: ['Grace', 'GP'], tyler: ['Tyler', 'TB'], nina: ['Nina', 'NV'], sam: ['Sam', 'SD'],
     chris: ['Chris', 'CW'],
     jordan: ['Jordan', 'JO'], alex: ['Alex', 'AL'], riley: ['Riley', 'RI']
-  },
-  fun: {
-    john: ['John Pork', 'JP'], jimmy: ['Jimmy Dean', 'JD'],
-    maya: ['Shrek', 'S'], daniel: ['Gigachad', 'GC'], priya: ['Big Chungus', 'BC'], marcus: ['Thanos', 'T'],
-    sofia: ['Doge', 'D'], omar: ['Big Floppa', 'BF'], hannah: ['Nyan Cat', 'NC'], leo: ['Moai', 'M'],
-    grace: ['Bombardiro Crocodilo', 'BC'], tyler: ['Tung Tung Tung Sahur', 'TS'], nina: ['Tralalero Tralala', 'TT'], sam: ['Sigma', 'S'],
-    chris: ['Chris P. Bacon', 'CB'],
-    jordan: ['Lil Bro', 'LB'], alex: ['Rubber Duck', 'RD'], riley: ['Goose', 'G']
   }
 };
 
-export function nameSet(set) { return set === 'fun' ? 'fun' : 'normal'; }
-export function nameOf(key, set) { const n = NAMES[nameSet(set)][key]; return n ? n[0] : key; }
-export function initialsOf(key, set) { const n = NAMES[nameSet(set)][key]; return n ? n[1] : '?'; }
+// The set argument is kept so callers don't change; there's only one set now (old saved "fun" reads as plain).
+export function nameSet() { return 'normal'; }
+export function nameOf(key) { const n = NAMES.normal[key]; return n ? n[0] : key; }
+export function initialsOf(key) { const n = NAMES.normal[key]; return n ? n[1] : '?'; }
 
 // ---------- Friend groups ----------
 // Shape = friend group. Group shapes are the user's own choice in the real app (stored on the phone).
@@ -36,7 +29,7 @@ export const GROUPS = {
   school: { label: 'School', color: '#D7D27E', bg: '#2E2A1C', radius: '0', clip: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)' },
   hometown: { label: 'Hometown', color: '#9FD3C0', bg: '#232C2C', radius: '0', clip: 'polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%)' }
 };
-// Spark holds 3 friend groups. These are John Pork's three.
+// Spark holds 3 friend groups. These are John Smith's three.
 export const MY_GROUPS = ['roommates', 'work', 'school'];
 
 // ---------- People ----------

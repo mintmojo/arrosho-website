@@ -1,4 +1,4 @@
-// Orbit demo: John Pork's profile, Settings (with the hidden menu), and the paid tiers screen.
+// Orbit demo: John Smith's profile, Settings (with the hidden menu), and the paid tiers screen.
 import { PEOPLE, GROUPS, MY_GROUPS, CATEGORIES, CATEGORY_COLORS, COLOR_CHOICES, nameOf } from '../../shared/cast.js';
 import { avatar, trackOverlay } from '../../shared/dom.js';
 import { store } from './store.js';
@@ -19,8 +19,8 @@ export function meScreen() {
     body.replaceChildren(
       h('div', { class: 'phead' },
         avatar('john', 76, N),
-        h('h1', { class: 'h1', style: 'font-size:40px' }, 'John Pork'),
-        h('div', { class: 'muted', style: 'font-size:14px' }, '@johnpork · ' + s.city)),
+        h('h1', { class: 'h1', style: 'font-size:40px' }, 'John Smith'),
+        h('div', { class: 'muted', style: 'font-size:14px' }, '@johnsmith · ' + s.city)),
       h('div', { class: 'sec' },
         h('span', { class: 'cap' }, 'Hobbies'),
         h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:10px' }, 'Hobbies are who you are, and they stay quiet on your profile. A Pull is what you’re feeling right now.'),
@@ -68,6 +68,8 @@ export function settingsScreen() {
     const blocked = s.blocked.concat(s.muted.filter(m => s.blocked.indexOf(m) < 0));
     const linkLabel = { pulls: 'Pulls only', none: 'Nothing until we’re friends', full: 'Same as friends' }[s.privacy.linkJoiners];
     body.replaceChildren(
+      section('Demo',
+        h('button', { class: 'li', onclick: restartSheet }, h('span', { class: 'grow' }, h('span', null, 'Restart the demo'), h('small', null, 'Clears everything and plays the tutorial again')), h('span', { class: 'chev' }, icon('chev')))),
       section('Notifications',
         toggleRow('Invites', 'A friend invites you to a plan', () => s.notif.invites, v => store.update(x => { x.notif.invites = v; })),
         toggleRow('Nearby Pull matches', 'A plan nearby matches your Pulls', () => s.notif.nearby, v => store.update(x => { x.notif.nearby = v; })),
@@ -92,7 +94,7 @@ export function settingsScreen() {
           h('span', { class: 'grow' }, h('span', null, nameOf(k, N)), h('small', null, s.blocked.indexOf(k) >= 0 ? 'Blocked' : 'Muted')), h('span', { class: 'chev' }, icon('chev'))))
           : [h('div', { class: 'li muted', style: 'font-size:14px' }, 'Nobody blocked or muted.')])),
       section('Account',
-        h('div', { class: 'li' }, h('span', { class: 'grow' }, h('span', null, 'John Pork'), h('small', null, 'Signed in with Apple'))),
+        h('div', { class: 'li' }, h('span', { class: 'grow' }, h('span', null, 'John Smith'), h('small', null, 'Signed in with Apple'))),
         h('div', { class: 'li' }, h('span', { class: 'grow' }, h('span', null, 'Your plan')), h('span', { class: 'muted', style: 'font-size:14px' }, 'Spark')),
         navRow('Download my data', null, notInDemo),
         navRow('Sign out', null, notInDemo),
@@ -152,6 +154,16 @@ function holdToOpen(el, fn) {
   el.style.webkitTouchCallout = 'none';
 }
 
+// Settings → Restart the demo: same as the hidden menu's reset, behind a confirm so a stray tap can't wipe a run.
+function restartSheet() {
+  openSheet(close => [
+    h('h2', null, 'Restart the demo?'),
+    h('p', { class: 'muted', style: 'font-size:15px' }, 'This clears everything from this run, then plays the tutorial again.'),
+    h('button', { class: 'btn block', onclick: () => { close(); store.reset(); replace('/'); toast('Demo restarted.'); } }, 'Restart'),
+    h('button', { class: 'btn ghost soft block', onclick: () => close() }, 'Cancel')
+  ]);
+}
+
 // ---------- hidden menu (interviewer only) ----------
 function hiddenMenu() {
   openSheet((close, sheet) => {
@@ -160,8 +172,6 @@ function hiddenMenu() {
       sheet.replaceChildren(
         h('div', { class: 'cap' }, 'Hidden menu'),
         h('h2', null, 'Demo controls'),
-        h('div', { class: 'cap', style: 'margin-top:6px' }, 'Names'),
-        h('div', { class: 'seg' }, ['fun', 'normal'].map(k => h('button', { class: s.names === k ? 'on' : '', 'aria-pressed': String(s.names === k), onclick: () => { store.update(x => { x.names = k; }); toast(k === 'fun' ? 'Fun names on.' : 'Normal names on.'); draw(); } }, k === 'fun' ? 'Fun' : 'Normal'))),
         h('div', { class: 'list', style: 'margin-top:8px' },
           h('button', { class: 'li', onclick: () => { close(); go('/tiers'); } }, h('span', { class: 'grow' }, h('span', null, 'Open paid tiers'), h('small', null, 'For Q10, after step 4'))),
           h('button', { class: 'li', onclick: () => { close(); openLinkPage(); } }, h('span', { class: 'grow' }, h('span', null, 'Open the plan link page here'), h('small', null, 'Fallback when there’s no signal at the share step'))),

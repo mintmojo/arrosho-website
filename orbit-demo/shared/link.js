@@ -5,7 +5,7 @@
 //   t=title    p=Pull    w=where    h=host
 //   s=start    e=ends around (optional)   both ISO 8601 with the host's UTC offset, e.g. 2026-12-26T18:00-07:00
 //   m=max people (optional)   o=1 open to everyone (optional)
-//   n=f        fun names (omit for normal names)
+//   n=f        fun names (old links only; read but ignored, never written now)
 //   g=a,b      who's going, as cast keys (demo only, optional): left out when it's the usual four guests
 // Times show in the viewer's own time zone.
 
@@ -32,10 +32,9 @@ export function encodePlan(plan, names) {
   q.set('s', toOffsetISO(plan.start));
   if (plan.end) q.set('e', toOffsetISO(plan.end));
   q.set('w', plan.where);
-  q.set('h', plan.hostName || 'John Pork');
+  q.set('h', plan.hostName || 'John Smith');
   if (plan.max) q.set('m', String(plan.max));
   if (plan.open) q.set('o', '1');
-  if (names === 'fun') q.set('n', 'f');
   if (plan.guests) q.set('g', plan.guests.join(','));
   return q.toString();
 }
@@ -68,7 +67,7 @@ export function decodePlan(hash) {
       ok: true,
       plan: {
         title, pull, where, start, end,
-        hostName: get('h') || 'John Pork',
+        hostName: get('h') || 'John Smith',
         max: max > 0 && max < 10000 ? max : null,
         open: q.get('o') === '1',
         names: q.get('n') === 'f' ? 'fun' : 'normal',

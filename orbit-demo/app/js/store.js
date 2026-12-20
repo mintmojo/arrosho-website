@@ -3,7 +3,7 @@ const KEY = 'orbit-demo.state';
 const NAMES_KEY = 'orbit-demo.names';
 const SCHEMA = 3;
 
-// John Pork's week. Keys are "<day 0-6, Sunday=0>-<am|pm|eve>". Missing = not set.
+// John Smith's week. Keys are "<day 0-6, Sunday=0>-<am|pm|eve>". Missing = not set.
 function defaultWeek() {
   const w = {};
   for (let d = 1; d <= 5; d++) { w[d + '-am'] = 'busy'; w[d + '-pm'] = 'busy'; }
@@ -16,8 +16,8 @@ function defaultWeek() {
 export function defaults(names) {
   return {
     schema: SCHEMA,
-    names: names === 'fun' ? 'fun' : 'normal',
-    tutorial: 'slides',            // slides -> tip0 -> tip1 -> tip2 -> done
+    names: 'normal',               // one plain name set since 2026-12-20
+    tutorial: 'slides',            // slides -> tip0 ... tip5 -> done
     view: 'pulls', sortP: 0, sortF: 0,
     pulls: ['climbing', 'movie night'],
     plans: [],                     // plans made in the demo
@@ -42,7 +42,7 @@ export function defaults(names) {
 }
 
 function savedNames() {
-  try { return localStorage.getItem(NAMES_KEY) === 'fun' ? 'fun' : 'normal'; } catch (e) { return 'normal'; }
+  return 'normal'; // the meme name set is gone; an old saved choice is ignored
 }
 
 function load() {
@@ -71,7 +71,7 @@ export const store = {
   get s() { return state; },
   update(fn) { fn(state); save(); subs.forEach(f => { try { f(state); } catch (e) { console.error(e); } }); },
   subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
-  // Reset keeps the name set picked in the hidden menu.
+  // Reset used to keep the name set picked in the hidden menu; there's one set now.
   reset() {
     state = defaults(state.names);
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }

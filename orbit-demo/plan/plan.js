@@ -62,12 +62,12 @@ function accountSheet() {
           h('button', { class: 'btn soft block', onclick: next, autofocus: true }, 'Continue with Apple'),
           h('button', { class: 'btn ghost soft block', onclick: next }, 'Continue with Google'),
           h('button', { class: 'btn ghost soft block', onclick: next }, 'Continue with phone'),
-          h('div', { class: 'note' }, 'Demo: any button signs you in as Jimmy Dean.'));
+          h('div', { class: 'note' }, 'Demo: any button signs you in as Mike Davis.'));
       } else {
         // Same steps as the real sign-up: name, birthday (age check), terms. Prefilled and locked in the demo.
         body.replaceChildren(
           h('h2', null, 'Almost there'),
-          h('div', { class: 'field' }, h('label', { for: 'nm' }, 'Your name'), h('input', { id: 'nm', value: 'Jimmy Dean', readonly: true, 'aria-readonly': 'true', tabindex: '-1' })),
+          h('div', { class: 'field' }, h('label', { for: 'nm' }, 'Your name'), h('input', { id: 'nm', value: 'Mike Davis', readonly: true, 'aria-readonly': 'true', tabindex: '-1' })),
           h('div', { class: 'field' }, h('label', { for: 'bd' }, 'Birthday'), h('input', { id: 'bd', value: 'Jan 1, 1990', readonly: true, 'aria-readonly': 'true', tabindex: '-1' })),
           h('label', { class: 'agree' }, h('input', { type: 'checkbox', checked: true, disabled: true }), 'I agree to the Terms and Privacy Policy'),
           h('button', { class: 'btn soft block', onclick: create, autofocus: true }, 'Create account'),
@@ -99,7 +99,7 @@ function render() {
   document.title = p.title + ' · Orbit';
 
   const avs = h('div', { class: 'avs', 'aria-hidden': 'true' }, going.map(k => avatar(k, 34, names)), me ? avatar('jimmy', 34, names) : null);
-  const goingNames = going.map(k => nameOf(k, names)).concat(me ? ['Jimmy Dean (you)'] : []);
+  const goingNames = going.map(k => nameOf(k, names)).concat(me ? ['Mike Davis (you)'] : []);
 
   const rows = [
     h('div', { class: 'kv' }, h('span', null, 'When'), h('span', null, fmtWhen(p.start))),
@@ -127,7 +127,7 @@ function render() {
     if (st.key === 'over') foot.append(h('div', { class: 'note' }, 'This plan is over.'));
     foot.append(h('button', { class: 'btn soft block', style: 'height:56px;font-size:17px', onclick: accountSheet, disabled: st.key === 'over' }, "I'm going"));
   } else {
-    foot.append(h('div', { class: 'done', role: 'status', tabindex: '-1' }, h('span', { class: 'dot' }), "You're going! Signed in as Jimmy Dean (demo account)."));
+    foot.append(h('div', { class: 'done', role: 'status', tabindex: '-1' }, h('span', { class: 'dot' }), "You're going! Signed in as Mike Davis (demo account)."));
     if (state.showApp) foot.append(getAppCard(() => { state.showApp = false; state.dismissed = true; render(); focusDone(); }));
   }
   const keepDone = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('done');

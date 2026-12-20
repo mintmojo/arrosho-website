@@ -30,7 +30,7 @@ export function homeScreen(ctx) {
 
   // header
   const freeBtn = h('button', { class: 'freebtn', onclick: () => openFreeMenu(freeBtn) });
-  const meBtn = h('button', { class: 'mebtn', 'aria-label': 'JP: John Pork, your profile', onclick: () => go('/me') }, 'JP');
+  const meBtn = h('button', { class: 'mebtn', 'aria-label': 'JS: John Smith, your profile', onclick: () => go('/me') }, 'JS');
   const logo = h('div', { class: 'logo', 'aria-label': 'Orbit' },
     h('div', { class: 'ring', 'aria-hidden': 'true' }), h('span', { class: 'word' }, 'ORBIT'), h('div', { class: 'orb', 'aria-hidden': 'true' }, h('i')));
   const hd = h('header', { class: 'hd' }, logo, h('div', { class: 'hd-r' }, freeBtn, meBtn));
