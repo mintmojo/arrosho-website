@@ -1,6 +1,6 @@
 // Orbit demo: offline worker for the plan link page (scope: orbit-demo/plan/).
 // Keep VERSION in step with app/sw.js and app/js/version.js (see orbit-demo/README.md).
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const CACHE = 'orbit-demo-plan-' + VERSION;
 const ASSETS = [
   './', './plan.js', './card.png',

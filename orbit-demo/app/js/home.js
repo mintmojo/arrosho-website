@@ -574,12 +574,15 @@ export function homeScreen(ctx) {
     // for the tutorial tooltips
     tipTarget(at) {
       if (at === 'tabs') return tabs;
+      if (at.startsWith('tab:')) return tabs.children[['pulls', 'friends', 'plans'].indexOf(at.slice(4))] || tabs;
       if (at === 'sun') return world.querySelector('[data-sun]') || space;
       if (at === 'free') return freeBtn;
       if (at === 'me') return meBtn;
-      if (at === 'friends') return tabs.children[1] || tabs;
+      if (at === 'newplan') return newPlanBtn;
       return plusBtn;
     },
+    // The tutorial's tour of the views.
+    showView(k) { if (view() !== k) switchView(k); },
     destroy() { unsub(); ro.disconnect(); tick(); clearInterval(planTick); if (ui.detailClose) ui.detailClose(); }
   };
 }

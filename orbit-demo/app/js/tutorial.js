@@ -1,23 +1,34 @@
-// Orbit demo: the app's own tutorial. Three short slides, then six tooltips on the live home screen.
+// Orbit demo: the app's own tutorial. Two short slides, then a tour of the three views in tooltips on the live home screen.
 // Shows on first open and again after every reset.
 import { h, SETTLE_MS, settleTaps } from '../../shared/dom.js';
 import { store } from './store.js';
 
-// Each slide: a big first line, then the explanation. Slide 3 follows the 10-26 views (Pulls / Friends / Plans).
+// Each slide: a big first line, then the explanation (each string after it is its own line).
 const SLIDES = [
-  ['This is your solar system!', 'Each sun is something someone wants to do, and your friends orbit the ones you have in common. Put those together and plans make themselves.'],
-  ["That sun is a Pull.", "A Pull is something you're gravitating toward right now, like sushi tonight. Friends with the same Pull sit on the inner ring, and related topics are on the following rings, each a step farther out. A full inner ring is a plan waiting to happen."],
-  ['Three ways plans make themselves.', "Say you're craving sushi. Pulls shows who else is, so the plan is half made already. Friends start from people instead: your groups, and who's free right now. Plans are already made, so you just say you're going."]
+  ['This is your solar system!', 'Each sun is something someone wants to do, and your friends orbit the ones you have in common.', 'Put those together and plans basically make themselves.'],
+  ['That sun is a Pull.', 'The sun\u2019s gravitation \u201Cpulls\u201D toward a topic, like sushi tonight. Friends with the same Pull sit on the inner ring, and related topics are on the following rings.', 'People in the inner ring are plans just waiting to happen.']
 ];
-// Tooltips on the live home screen. at: what home.tipTarget() points at. shape: the cut-out around it.
+// Tooltips on the live home screen: a tour of the three views (10-26), switching the app to each in turn.
+// view: the view the app switches to for this tip (none: stay). at: what home.tipTarget() points at.
+// shape: the cut-out around it. more: smaller lines under the main one.
 const TIPS = [
-  { at: 'tabs', t: 'Switch views here.' },
-  { at: 'sun', t: "Tap a Pull to see who's gravitating." },
-  { at: 'plus', shape: 'round', t: 'Add your own Pull. What are you gravitating toward right now?' },
-  { at: 'free', shape: 'pill', t: "Up for something? Tap the FREE button and pick how long. Your weekly schedule is in there too, so plans can find you when you're open." },
-  { at: 'me', shape: 'round', t: "Your profile. Add hobbies, the things you're always into, and sort friends into groups like Roommates or Work, so plans land with the right people." },
-  { at: 'friends', t: 'Add friends from the Friends view: tap + there for a QR code, contacts, search or a link. More friends, more plans that make themselves.' }
+  { view: 'pulls', at: 'tab:pulls', t: 'Pulls: what people are gravitating toward.', more: ["Say you're craving sushi. See who else is, and the plan is half made already."] },
+  { view: 'pulls', at: 'sun', t: "Tap a Pull to see who's gravitating." },
+  { view: 'pulls', at: 'plus', shape: 'round', t: 'Add your own Pull. What are you gravitating toward right now?' },
+  { view: 'friends', at: 'tab:friends', t: 'Friends: start from people instead.', more: ['Each sun is one of your groups, with your friends orbiting it.'] },
+  { view: 'friends', at: 'sun', t: "Tap a group to see who's in it." },
+  { view: 'friends', at: 'plus', shape: 'round', t: 'Add friends with a QR code, contacts, search or a link, or make a group. More friends, more plans that make themselves.' },
+  { view: 'friends', at: 'free', shape: 'pill', t: "Up for something? Tap the FREE button and pick how long. Your weekly schedule is in there too, so plans can find you when you're open." },
+  { view: 'plans', at: 'tab:plans', t: "Plans: already made, so you just say you're going." },
+  { view: 'plans', at: 'sun', t: "Tap a plan to see who's going." },
+  { view: 'plans', at: 'newplan', t: 'Or make one yourself. Pick what, when and where, then who to invite.' },
+  { at: 'me', shape: 'round', t: "Your profile. Add hobbies, the things you're always into, and sort friends into groups like Roommates or Work, so plans land with the right people." }
 ];
+const VIEW_NAME = /^(Pulls|Friends|Plans):/;
+// "Pulls: ..." lines: the view's name in the accent color, matching its tab.
+function withViewName(line) { const m = line.match(VIEW_NAME); return m ? [h('b', null, m[0]), line.slice(m[0].length)] : [line]; }
+// The tour ends back on Pulls, where the app starts.
+const finish = () => store.update(x => { x.tutorial = 'done'; x.view = 'pulls'; });
 
 function art(i) {
   // Fixed drawings, no user text.
@@ -56,10 +67,6 @@ function art(i) {
         '<text x="' + (x + 18) + '" y="' + (y + 27) + '" style="font-family:var(--ui);font-size:10px;letter-spacing:.12em;font-weight:600" fill="var(--accentText)"' + halo + '>' + ring.toUpperCase() + '</text>';
     });
     d.innerHTML = svg + '</svg>';
-  } else {
-    d.style.height = '200px';
-    d.innerHTML = '<div style="display:flex;gap:6px;margin-top:80px">' + ['Pulls', 'Friends', 'Plans'].map((t, k) =>
-      '<div style="flex:1;height:40px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid ' + (k === 0 ? 'var(--accentText)' : 'rgba(242,240,235,.16)') + ';color:' + (k === 0 ? 'var(--accentText)' : 'var(--mut)') + ';font-family:var(--ui);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:' + (k === 0 ? 700 : 500) + '">' + t + '</div>').join('') + '</div>';
   }
   return d;
 }
@@ -129,15 +136,19 @@ function slides(home) {
   requestAnimationFrame(() => { try { box.focus({ preventScroll: true }); } catch (e) { /* ignore */ } });
 }
 
-function slideText(sl) { return [h('div', { class: 'big' }, sl[0]), h('div', { class: 'sub' }, sl[1])]; }
+function slideText(sl) { return [h('div', { class: 'big' }, sl[0]), ...sl.slice(1).map(line => h('div', { class: 'sub' }, line))]; }
 
 function tips(home, n) {
-  if (n >= TIPS.length) { store.update(x => { x.tutorial = 'done'; }); return; }
+  if (n >= TIPS.length) { finish(); return; }
   const tip = TIPS[n];
-  const layer = h('div', { class: 'tip', role: 'dialog', 'aria-modal': 'true', 'aria-label': tip.t });
+  // Friends shows its groups (the Groups sort) for the tour.
+  if (tip.view === 'friends' && store.s.sortF !== 0) store.update(x => { x.sortF = 0; });
+  if (tip.view) home.showView(tip.view);
+  const layer = h('div', { class: 'tip', role: 'dialog', 'aria-modal': 'true', 'aria-label': [tip.t, ...(tip.more || [])].join(' ') });
   const hole = h('div', { class: 'hole' });
   const bub = h('div', { class: 'bub' },
-    h('div', { class: 't' }, tip.t),
+    h('div', { class: 't' }, ...withViewName(tip.t)),
+    ...(tip.more || []).map(line => h('div', { class: 'm' }, ...withViewName(line))),
     h('div', { class: 'n' }, h('span', null, (n + 1) + ' of ' + TIPS.length), h('span', null, n === TIPS.length - 1 ? 'Tap to start' : 'Tap to continue')));
   const next = h('button', { 'aria-label': n === TIPS.length - 1 ? 'Done' : 'Next tip' });
   layer.append(next, hole, bub);
@@ -155,8 +166,9 @@ function tips(home, n) {
   next.addEventListener('click', () => {
     layer.remove(); window.removeEventListener('resize', place);
     const nn = n + 1;
-    store.update(x => { x.tutorial = nn >= TIPS.length ? 'done' : 'tip' + nn; });
-    if (nn < TIPS.length) tips(home, nn);
+    if (nn >= TIPS.length) { finish(); return; }
+    store.update(x => { x.tutorial = 'tip' + nn; });
+    tips(home, nn);
   });
   document.body.appendChild(layer);
   // wait a frame so the home screen has laid out

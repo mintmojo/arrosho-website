@@ -2,7 +2,7 @@
 // Bump VERSION on every push, in step with js/version.js and ../plan/sw.js (see orbit-demo/README.md).
 // The new version installs in the background. If that finishes right after the app opens, main.js reloads into it;
 // otherwise it takes over on the next full close and reopen.
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const CACHE = 'orbit-demo-app-' + VERSION;
 const ASSETS = [
   './', './index.html', './app.css', './manifest.webmanifest', './qr.svg',

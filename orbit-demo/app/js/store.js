@@ -17,7 +17,7 @@ export function defaults(names) {
   return {
     schema: SCHEMA,
     names: 'normal',               // one plain name set since 2026-12-20
-    tutorial: 'slides',            // slides -> tip0 ... tip5 -> done
+    tutorial: 'slides',            // slides -> tip0 ... tip10 -> done
     view: 'pulls', sortP: 0, sortF: 0,
     pulls: ['climbing', 'movie night'],
     plans: [],                     // plans made in the demo
