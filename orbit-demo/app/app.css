@@ -20,9 +20,10 @@ html,body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 /* ---------- home ---------- */
 .home .hd{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sat) + 14px) 22px 0;min-height:58px}
 .logo{position:relative;align-self:flex-start;padding:4px 12px 0;font-family:'Playfair Display',serif;font-size:30px;font-weight:900;line-height:1;-webkit-user-select:none;user-select:none}
-.logo .ring{position:absolute;left:7px;top:1px;width:106px;height:32px;border-radius:50%;border:1px solid rgba(242,240,235,.16);transform:rotate(-20deg);z-index:1}
+/* tilted 10 degrees and centered on the letters, so it clears their top and bottom by the same amount */
+.logo .ring{position:absolute;left:9.4px;top:4.4px;width:106px;height:32px;border-radius:50%;border:1px solid rgba(242,240,235,.16);transform:rotate(-10deg);z-index:1}
 .logo .word{position:relative;z-index:2}
-.logo .orb{position:absolute;left:0;top:4px;width:0;height:0;offset-path:path("M 109.8 -5.1 A 53 16 -20 0 1 10.2 31.1 A 53 16 -20 0 1 109.8 -5.1");offset-rotate:0deg;animation:ob-path 12s linear infinite}
+.logo .orb{position:absolute;left:0;top:4px;width:0;height:0;offset-path:path("M 114.6 7.2 A 53 16 -10 0 1 10.2 25.6 A 53 16 -10 0 1 114.6 7.2");offset-rotate:0deg;animation:ob-path 12s linear infinite}
 .logo .orb i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--accentText);box-shadow:0 0 7px var(--accentText)}
 @keyframes ob-path{0%{offset-distance:0%;z-index:3}49.9%{z-index:3}50%{offset-distance:50%;z-index:0}100%{offset-distance:100%;z-index:0}}
 .hd-r{display:flex;gap:10px;align-items:center}
@@ -158,6 +159,15 @@ html,body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 .li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line3);width:100%;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left;font-size:16px}
 .li .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .li .grow small{font-size:13px;color:var(--mut)}
+.li .rowic{flex:none;width:34px;display:flex;justify-content:center;color:var(--accentText)}
+.li .chipcell{flex:none;width:34px;height:34px;display:flex}
+.li .pluschip{flex:1;display:flex;align-items:center;justify-content:center;border:1.5px dashed rgba(242,240,235,.35);border-radius:50%;color:var(--mut)}
+.lookbox{display:flex;flex-direction:column;gap:16px}
+.lookprev{display:flex;gap:10px;flex-wrap:wrap;min-height:40px;padding:4px 0}
+.lookgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lookopt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:84px;padding:12px 6px;border:1px solid var(--line2);border-radius:12px;background:transparent;color:var(--mut)}
+.lookopt.on{border-color:var(--accentText);color:var(--fg);background:rgba(181,141,197,.08)}
+.lookopt small{font-family:var(--ui);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
 .li .chev{color:var(--mut);display:flex}
 .pill{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;font-weight:600;flex:none}
 .pill.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -225,6 +235,11 @@ html,body{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 .tut .dots i.on{background:var(--fg)}
 .tip{position:fixed;inset:0;z-index:70}
 .tip .hole{position:absolute;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.72);pointer-events:none;transition:all .3s cubic-bezier(.16,1,.3,1)}
+.tip .hole.tap::after{content:'';position:absolute;inset:-2px;border-radius:inherit;border:2px solid var(--accentText);animation:tap-pulse 1.4s ease-out infinite}
+@keyframes tap-pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.16);opacity:0}}
+.tip .bub.nudge{animation:nudge .35s}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.tip .hole.tap::after{animation:none;opacity:.9}.tip .bub.nudge{animation:none}}
 .tip .bub{pointer-events:none;position:absolute;left:22px;right:22px;padding:16px 18px;border-radius:18px;background:var(--panel);border:1px solid var(--accentText);display:flex;flex-direction:column;gap:8px;max-width:420px;margin:0 auto}
 .tip .bub .t{font-family:var(--pull);font-size:24px;line-height:1.1}
 .tip .bub .m{font-family:var(--pull);font-size:18px;line-height:1.18;color:rgba(242,240,235,.78)}

@@ -1,11 +1,12 @@
 // Orbit demo: John Smith's profile, Settings (with the hidden menu), and the paid tiers screen.
-import { PEOPLE, GROUPS, MY_GROUPS, CATEGORIES, CATEGORY_COLORS, COLOR_CHOICES, nameOf } from '../../shared/cast.js';
+import { MY_GROUPS, CATEGORIES, CATEGORY_COLORS, COLOR_CHOICES, nameOf } from '../../shared/cast.js';
 import { avatar, trackOverlay } from '../../shared/dom.js';
 import { store } from './store.js';
 import { h, icon, toast, bar, go, replace, notInDemo, toggleRow, openSheet } from './ui.js';
 import { friendKeys, freeNow, allPlans } from './data.js';
 import { linkFor } from './planpage.js';
 import { VERSION } from './version.js';
+import { groupLookSheet, groupChip, groupLabel, membersOf } from './looks.js';
 
 const HOBBIES = ['cooking', 'hiking', 'board games', 'trying new places'];
 
@@ -15,7 +16,7 @@ export function meScreen() {
   el.append(bar('Profile', h('button', { class: 'iconbtn', 'aria-label': 'Settings', onclick: () => go('/settings') }, icon('gear'))), body);
   function draw() {
     const s = store.s, N = s.names, fk = friendKeys(s);
-    const row = (label, sub, fn) => h('button', { class: 'li', onclick: fn }, h('span', { class: 'grow' }, h('span', null, label), sub ? h('small', null, sub) : null), h('span', { class: 'chev' }, icon('chev')));
+    const row = (ic, label, sub, fn) => h('button', { class: 'li', onclick: fn }, h('span', { class: 'rowic' }, icon(ic, 22)), h('span', { class: 'grow' }, h('span', null, label), sub ? h('small', null, sub) : null), h('span', { class: 'chev' }, icon('chev')));
     body.replaceChildren(
       h('div', { class: 'phead' },
         avatar('john', 76, N),
@@ -27,21 +28,21 @@ export function meScreen() {
         h('div', { class: 'chips' }, HOBBIES.map(x => h('span', { class: 'chipx' }, x)), h('button', { class: 'chipx', style: 'background:transparent;color:var(--mut)', onclick: notInDemo }, '+ Add'))),
       h('div', { class: 'sec' },
         h('span', { class: 'cap' }, 'Friend groups'),
-        h('div', { class: 'list' }, MY_GROUPS.map(g => {
-          const G = GROUPS[g], members = fk.filter(k => PEOPLE[k].group === g);
-          return h('div', { class: 'li' },
-            // A cut-out shape loses its border, so draw the outline as a second layer underneath.
-            G.clip && G.clip !== 'none'
-              ? h('span', { style: { width: '34px', height: '34px', flex: 'none', display: 'flex', padding: '1.5px', boxSizing: 'border-box', background: G.color, clipPath: G.clip } },
-                  h('span', { style: { flex: '1', background: 'linear-gradient(' + G.color + '33,' + G.color + '33),var(--bg)', clipPath: G.clip } }))
-              : h('span', { style: { width: '34px', height: '34px', flex: 'none', background: G.color + '33', border: '1px solid ' + G.color, borderRadius: G.radius } }),
-            h('span', { class: 'grow' }, h('span', null, G.label), h('small', null, members.map(k => nameOf(k, N)).join(', ') || 'Nobody yet')));
-        }))),
+        h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:4px' }, 'Tap one to change its shape and color.'),
+        h('div', { class: 'list' }, ['close'].concat(MY_GROUPS).map(g => {
+          const members = membersOf(s, g);
+          return h('button', { class: 'li', onclick: () => groupLookSheet(g) },
+            h('span', { class: 'chipcell' }, groupChip(g, 34)),
+            h('span', { class: 'grow' }, h('span', null, groupLabel(g)), h('small', null, members.map(k => nameOf(k, N)).join(', ') || 'Nobody yet')),
+            h('span', { class: 'chev' }, icon('chev')));
+        }), h('button', { class: 'li', onclick: () => toast('New groups don’t work in the beta yet.') },
+          h('span', { class: 'chipcell' }, h('span', { class: 'pluschip' }, icon('plus', 18))),
+          h('span', { class: 'grow' }, h('span', null, 'New group'))))),
       h('div', { class: 'sec list' },
-        row('Availability', freeNow(s) ? 'Free right now' : 'Your week and who can see it', () => go('/availability')),
-        row('Add friends', 'QR code, contacts, search, link', () => go('/add')),
-        row('Past plans', 'Who came, and photos', () => go('/past')),
-        row('Settings', null, () => go('/settings'))));
+        row('calendar', 'Availability', freeNow(s) ? 'Free right now' : 'Your week and who can see it', () => go('/availability')),
+        row('addperson', 'Add friends', 'QR code, contacts, search, link', () => go('/add')),
+        row('memories', 'Past plans', 'Who came, and photos', () => go('/past')),
+        row('gear', 'Settings', null, () => go('/settings'))));
   }
   draw();
   const unsub = store.subscribe(draw);
@@ -79,8 +80,8 @@ export function settingsScreen() {
       section('Privacy',
         toggleRow('Show my Pulls', 'Pulls are visible to everyone by default', () => s.privacy.pulls, v => store.update(x => { x.privacy.pulls = v; })),
         navRow('What link-joiners see', linkLabel, linkSheet),
-        toggleRow('Share my home city', 'Used for open plans near you. Never live location.', () => s.privacy.city, v => store.update(x => { x.privacy.city = v; })),
-        navRow('Home city', s.city, citySheet),
+        toggleRow('Share my current city', 'Used for open plans near you. Never live location.', () => s.privacy.city, v => store.update(x => { x.privacy.city = v; })),
+        navRow('Current city', s.city, citySheet),
         navRow('Availability', s.who === 'all' ? 'All friends' : s.who === 'close' ? 'Close friends' : 'People I pick', () => go('/availability'))),
       section('Pull colors',
         ...Object.keys(CATEGORIES).map(c => {
@@ -115,7 +116,7 @@ export function settingsScreen() {
   }
   function citySheet() {
     const input = h('input', { id: 'city', class: 'inp', value: store.s.city, maxlength: '40', autocomplete: 'off' });
-    openSheet(close => [h('h2', null, 'Home city'), h('p', null, 'Open plans show by home city, not live GPS.'), h('label', { class: 'sr', for: 'city' }, 'Home city'), input,
+    openSheet(close => [h('h2', null, 'Current city'), h('p', null, 'Open plans show by your current city, not live GPS.'), h('label', { class: 'sr', for: 'city' }, 'Current city'), input,
       h('button', { class: 'btn block', onclick: () => { const v = input.value.trim(); if (v) store.update(x => { x.city = v; }); close(); } }, 'Save')]);
   }
   function colorSheet(c) {

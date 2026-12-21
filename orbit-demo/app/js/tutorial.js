@@ -11,21 +11,24 @@ const SLIDES = [
 // Tooltips on the live home screen: a tour of the three views (10-26), switching the app to each in turn.
 // view: the view the app switches to for this tip (none: stay). at: what home.tipTarget() points at.
 // shape: the cut-out around it. more: smaller lines under the main one.
+// tap: the person taps the real thing through the cut-out (its details open), and the tour goes on once they close them.
 const TIPS = [
   { view: 'pulls', at: 'tab:pulls', t: 'Pulls: what people are gravitating toward.', more: ["Say you're craving sushi. See who else is, and the plan is half made already."] },
-  { view: 'pulls', at: 'sun', t: "Tap a Pull to see who's gravitating." },
-  { view: 'pulls', at: 'plus', shape: 'round', t: 'Add your own Pull. What are you gravitating toward right now?' },
+  { view: 'pulls', at: 'sun', tap: 'Tap the Pull', t: "Tap a Pull to see who's gravitating." },
+  { view: 'pulls', at: 'plus', shape: 'round', t: 'Add your own Pull. What are you gravitating toward doing?' },
   { view: 'friends', at: 'tab:friends', t: 'Friends: start from people instead.', more: ['Each sun is one of your groups, with your friends orbiting it.'] },
-  { view: 'friends', at: 'sun', t: "Tap a group to see who's in it." },
-  { view: 'friends', at: 'plus', shape: 'round', t: 'Add friends with a QR code, contacts, search or a link, or make a group. More friends, more plans that make themselves.' },
-  { view: 'friends', at: 'free', shape: 'pill', t: "Up for something? Tap the FREE button and pick how long. Your weekly schedule is in there too, so plans can find you when you're open." },
+  { view: 'friends', at: 'sun', tap: 'Tap the group', t: "Tap a group to see who's in it." },
+  { view: 'friends', at: 'plus', shape: 'round', t: 'Add friends with a QR code, contacts, search or a link, or make a group in your profile. More friends = more plans that make themselves.' },
   { view: 'plans', at: 'tab:plans', t: "Plans: already made, so you just say you're going." },
-  { view: 'plans', at: 'sun', t: "Tap a plan to see who's going." },
+  { view: 'plans', at: 'sun', tap: 'Tap the plan', t: "Tap a plan to see who's going." },
   { view: 'plans', at: 'newplan', t: 'Or make one yourself. Pick what, when and where, then who to invite.' },
-  { at: 'me', shape: 'round', t: "Your profile. Add hobbies, the things you're always into, and sort friends into groups like Roommates or Work, so plans land with the right people." }
+  { at: 'free', shape: 'pill', t: "Up for something? Tap the FREE button and pick how long. Your weekly schedule is in there too, so plans can find you when you're open." },
+  { at: 'me', shape: 'round', t: 'Your profile.', more: [
+    "Hobbies: the things you're always into, like hiking or cooking. Orbit uses them to suggest Pulls, like a hike on a free Saturday, and people who are into the same things.",
+    'Groups: sort friends into Roommates, Work and so on, then invite a whole group at once.'] }
 ];
-const VIEW_NAME = /^(Pulls|Friends|Plans):/;
-// "Pulls: ..." lines: the view's name in the accent color, matching its tab.
+const VIEW_NAME = /^(Pulls|Friends|Plans|Hobbies|Groups):/;
+// "Pulls: ..." lines: the name before the colon in the accent color (a view's matches its tab).
 function withViewName(line) { const m = line.match(VIEW_NAME); return m ? [h('b', null, m[0]), line.slice(m[0].length)] : [line]; }
 // The tour ends back on Pulls, where the app starts.
 const finish = () => store.update(x => { x.tutorial = 'done'; x.view = 'pulls'; });
@@ -149,8 +152,9 @@ function tips(home, n) {
   const bub = h('div', { class: 'bub' },
     h('div', { class: 't' }, ...withViewName(tip.t)),
     ...(tip.more || []).map(line => h('div', { class: 'm' }, ...withViewName(line))),
-    h('div', { class: 'n' }, h('span', null, (n + 1) + ' of ' + TIPS.length), h('span', null, n === TIPS.length - 1 ? 'Tap to start' : 'Tap to continue')));
-  const next = h('button', { 'aria-label': n === TIPS.length - 1 ? 'Done' : 'Next tip' });
+    h('div', { class: 'n' }, h('span', null, (n + 1) + ' of ' + TIPS.length), h('span', null, tip.tap || (n === TIPS.length - 1 ? 'Tap to start' : 'Tap to continue'))));
+  const next = h('button', { 'aria-label': tip.tap || (n === TIPS.length - 1 ? 'Done' : 'Next tip') });
+  if (tip.tap) hole.classList.add('tap');
   layer.append(next, hole, bub);
   settleTaps(layer); // like a sheet: a tap in its first third of a second is the tail of the last one
   function place() {
@@ -163,9 +167,30 @@ function tips(home, n) {
     bub.style.top = below ? (r.bottom + 18) + 'px' : '';
     bub.style.bottom = below ? '' : (window.innerHeight - r.top + 18) + 'px';
   }
-  next.addEventListener('click', () => {
-    layer.remove(); window.removeEventListener('resize', place);
+  next.addEventListener('click', e => {
     const nn = n + 1;
+    if (tip.tap) {
+      // Only a tap on the cut-out counts (Enter or a screen reader's tap has no position, so it counts too).
+      const r = hole.getBoundingClientRect();
+      if (e.detail && !(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)) {
+        bub.classList.remove('nudge'); void bub.offsetWidth; bub.classList.add('nudge');
+        return;
+      }
+      layer.remove(); window.removeEventListener('resize', place);
+      store.update(x => { x.tutorial = 'tip' + nn; });
+      // Its details open as if tapped twice. Once they're closed, and nothing else is open, the tour goes on.
+      // If they left home from the details (a person, Start a plan), home picks the tour up when they're back.
+      home.tutorialTap(() => {
+        const wait = () => {
+          if (!home.el.isConnected || store.s.tutorial !== 'tip' + nn) return;
+          if (document.querySelector('.layer,.pop,.frame,.tut,.tip')) { setTimeout(wait, 250); return; }
+          tips(home, nn);
+        };
+        setTimeout(wait, 350);
+      });
+      return;
+    }
+    layer.remove(); window.removeEventListener('resize', place);
     if (nn >= TIPS.length) { finish(); return; }
     store.update(x => { x.tutorial = 'tip' + nn; });
     tips(home, nn);

@@ -2,13 +2,13 @@
 // Bump VERSION on every push, in step with js/version.js and ../plan/sw.js (see orbit-demo/README.md).
 // The new version installs in the background. If that finishes right after the app opens, main.js reloads into it;
 // otherwise it takes over on the next full close and reopen.
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 const CACHE = 'orbit-demo-app-' + VERSION;
 const ASSETS = [
   './', './index.html', './app.css', './manifest.webmanifest', './qr.svg',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './js/main.js', './js/store.js', './js/ui.js', './js/data.js', './js/home.js', './js/planpage.js', './js/newplan.js',
-  './js/availability.js', './js/people.js', './js/me.js', './js/past.js', './js/tutorial.js', './js/version.js',
+  './js/availability.js', './js/people.js', './js/me.js', './js/past.js', './js/tutorial.js', './js/version.js', './js/looks.js',
   '../shared/base.css', '../shared/cast.js', '../shared/link.js', '../shared/dom.js',
   '../fonts/space-grotesk.woff2', '../fonts/instrument-serif.woff2', '../fonts/instrument-serif-italic.woff2',
   '../fonts/instrument-sans.woff2', '../fonts/playfair-display-900.woff2'

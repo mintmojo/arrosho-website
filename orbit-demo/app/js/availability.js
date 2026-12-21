@@ -30,8 +30,8 @@ export function availabilityScreen() {
     if (on) {
       freeCard.append(
         h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px' },
-          h('div', null, h('div', { class: 'cap', style: 'color:var(--accentText)' }, 'Free'), h('div', { class: 'h2' }, 'Free until ' + fmtClock(s.free.until))),
-          h('button', { class: 'btn ghost sm', onclick: () => { store.update(x => { x.free = null; }); toast('Free is off.'); } }, 'Turn off')),
+          h('div', null, h('div', { class: 'cap', style: 'color:var(--accentText)' }, 'Free'), h('div', { class: 'h2' }, 'Free-floating until ' + fmtClock(s.free.until))),
+          h('button', { class: 'btn ghost sm', onclick: () => { store.update(x => { x.free = null; }); toast('Stopped free-floating.'); } }, 'Stop free-floating')),
         h('div', { class: 'muted', style: 'font-size:14px;line-height:1.4' }, "You're free-floating. Friends see you closer in, with a Free badge, until " + fmtClock(s.free.until) + '.'),
         h('div', { class: 'cap', style: 'margin-top:4px' }, 'Change the time'), lengths());
     } else {
@@ -95,7 +95,9 @@ export function availabilityScreen() {
           h('span', null, h('i', { style: 'background:rgba(159,211,192,.35);border:1px solid rgba(159,211,192,.6)' }), 'Free: up for plans'),
           h('span', null, h('i', { style: 'background:rgba(242,240,235,.08);border:1px solid var(--line2)' }), 'Busy'),
           h('span', null, h('i', { style: 'border:1px solid var(--line3)' }), 'Not set')),
-        h('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, 'Tap a block to switch it.')),
+        h('div', { class: 'muted', style: 'font-size:13px;margin-top:8px' }, 'Tap a block to switch it.'),
+        // Fake in the demo: the real app reads busy times from your calendar.
+        h('button', { class: 'btn ghost soft block', style: 'margin-top:14px;gap:8px', onclick: () => toast('Calendar sync comes with the real app.') }, icon('calendar', 18), 'Add external calendar')),
       h('div', { class: 'sec' },
         h('span', { class: 'cap' }, 'Specific dates'),
         dates.length ? dateList : h('p', { class: 'muted', style: 'font-size:14px' }, 'None yet. A date here beats your usual week.'),
@@ -110,7 +112,7 @@ export function availabilityScreen() {
     const now = Date.now();
     const grid = h('div', { class: 'optgrid' });
     // The time is read when tapped (the labels refresh every 30 seconds).
-    [1, 2, 4].forEach(n => grid.appendChild(h('button', { onclick: () => { const until = Date.now() + n * 3600000; store.update(x => { x.free = { until }; }); toast('Free until ' + fmtClock(until) + '.'); } },
+    [1, 2, 4].forEach(n => grid.appendChild(h('button', { onclick: () => { const until = Date.now() + n * 3600000; store.update(x => { x.free = { until }; }); toast('Free-floating until ' + fmtClock(until) + '.'); } },
       h('span', null, n + (n === 1 ? ' hour' : ' hours')), h('small', null, 'until ' + fmtClock(now + n * 3600000)))));
     grid.appendChild(h('button', { onclick: customFree }, h('span', null, 'Custom'), h('small', null, 'pick a time…')));
     return grid;
@@ -128,7 +130,7 @@ export function availabilityScreen() {
         const t = new Date(); t.setHours(hh, mm || 0, 0, 0);
         if (t.getTime() <= Date.now()) t.setDate(t.getDate() + 1);
         store.update(x => { x.free = { until: t.getTime() }; });
-        close(); toast('Free until ' + fmtClock(t) + '.');
+        close(); toast('Free-floating until ' + fmtClock(t) + '.');
       } }, 'Set'),
       h('button', { class: 'btn ghost soft block', onclick: () => close() }, 'Cancel')
     ]);

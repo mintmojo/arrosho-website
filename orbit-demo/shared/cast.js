@@ -22,13 +22,38 @@ export function nameOf(key) { const n = NAMES.normal[key]; return n ? n[0] : key
 export function initialsOf(key) { const n = NAMES.normal[key]; return n ? n[1] : '?'; }
 
 // ---------- Friend groups ----------
-// Shape = friend group. Group shapes are the user's own choice in the real app (stored on the phone).
-export const GROUPS = {
-  roommates: { label: 'Roommates', color: '#AEB8F0', bg: '#2A2A3A', radius: '50%', clip: 'none' },
-  work: { label: 'Work', color: '#F2B38A', bg: '#33291F', radius: '30%', clip: 'none' },
-  school: { label: 'School', color: '#D7D27E', bg: '#2E2A1C', radius: '0', clip: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)' },
-  hometown: { label: 'Hometown', color: '#9FD3C0', bg: '#232C2C', radius: '0', clip: 'polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%)' }
+// Shape = friend group. Group shapes and colors are the user's own choice (Profile > Friend groups, stored on the phone).
+export const SHAPES = {
+  circle: { label: 'Circle', radius: '50%', clip: 'none' },
+  rounded: { label: 'Rounded', radius: '30%', clip: 'none' },
+  square: { label: 'Square', radius: '8%', clip: 'none' },
+  diamond: { label: 'Diamond', radius: '0', clip: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)' },
+  hexagon: { label: 'Hexagon', radius: '0', clip: 'polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%)' },
+  pentagon: { label: 'Pentagon', radius: '0', clip: 'polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%)' }
 };
+export const GROUPS = {
+  roommates: { label: 'Roommates', color: '#AEB8F0', bg: '#2A2A3A', shape: 'circle' },
+  work: { label: 'Work', color: '#F2B38A', bg: '#33291F', shape: 'rounded' },
+  school: { label: 'School', color: '#D7D27E', bg: '#2E2A1C', shape: 'diamond' },
+  hometown: { label: 'Hometown', color: '#9FD3C0', bg: '#232C2C', shape: 'hexagon' }
+};
+// Close friends keep their group's shape and glow. null = the accent color.
+export const CLOSE_LOOK = { label: 'Close friends', color: null };
+
+// The app's own choices ({ group or 'close': { shape, color } }), handed over by its store. The link page has none.
+let looks = {};
+export function setLooks(l) { looks = l || {}; }
+// A dark fill in the group's color, for avatars (15% of the color over the page).
+function tint(hex) {
+  const n = parseInt(hex.slice(1), 16), base = [0x14, 0x14, 0x16];
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((c, i) => Math.round(c * 0.15 + base[i] * 0.85).toString(16).padStart(2, '0')).join('');
+}
+export function lookOf(g) {
+  const G = GROUPS[g] || GROUPS.roommates, o = looks[g] || {};
+  const shape = SHAPES[o.shape] ? o.shape : G.shape, color = o.color || G.color;
+  return { label: G.label, shape, color, bg: o.color ? tint(color) : G.bg, radius: SHAPES[shape].radius, clip: SHAPES[shape].clip, pointy: SHAPES[shape].clip !== 'none' };
+}
+export function closeColor() { return (looks.close && looks.close.color) || CLOSE_LOOK.color; }
 // Spark holds 3 friend groups. These are John Smith's three.
 export const MY_GROUPS = ['roommates', 'work', 'school'];
 

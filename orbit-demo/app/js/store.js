@@ -1,4 +1,6 @@
 // Orbit demo: app state. Everything is fake and stays on this phone (localStorage, keys start with "orbit-demo.").
+import { setLooks } from '../../shared/cast.js';
+
 const KEY = 'orbit-demo.state';
 const NAMES_KEY = 'orbit-demo.names';
 const SCHEMA = 3;
@@ -32,8 +34,9 @@ export function defaults(names) {
     blocked: [], muted: [],
     notif: { invites: true, nearby: true, ending: true, rsvps: true, requests: true },
     privacy: { pulls: true, linkJoiners: 'pulls', city: true },
-    city: 'Riverside',
+    city: 'New York',
     colors: {},                    // Pull color by category
+    looks: {},                     // friend group (and close friends) look: { shape, color }
     pushAsked: false,
     pastAdded: {},                 // past plan id -> true after "Add them?"
     moreInvited: {},               // sample plan id -> people invited later with "Invite more"
@@ -50,13 +53,17 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (s && s.schema === SCHEMA) return Object.assign(defaults(s.names), s);
+      if (s && s.schema === SCHEMA) {
+        if (s.city === 'Riverside') s.city = 'New York'; // the old default, before 2026-12-20
+        return Object.assign(defaults(s.names), s);
+      }
     }
   } catch (e) { /* fall through to a fresh start */ }
   return defaults(savedNames());
 }
 
 let state = load();
+setLooks(state.looks); // friend group shapes and colors, for every avatar and sun
 const subs = new Set();
 let saveTimer = 0;
 
@@ -69,11 +76,12 @@ function save() {
 
 export const store = {
   get s() { return state; },
-  update(fn) { fn(state); save(); subs.forEach(f => { try { f(state); } catch (e) { console.error(e); } }); },
+  update(fn) { fn(state); setLooks(state.looks); save(); subs.forEach(f => { try { f(state); } catch (e) { console.error(e); } }); },
   subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
   // Reset used to keep the name set picked in the hidden menu; there's one set now.
   reset() {
     state = defaults(state.names);
+    setLooks(state.looks);
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
     subs.forEach(f => { try { f(state); } catch (e) { console.error(e); } });
   },
@@ -86,6 +94,7 @@ window.addEventListener('storage', e => {
   if (e.key !== KEY && e.key !== null) return;
   clearTimeout(saveTimer);
   state = load();
+  setLooks(state.looks);
   subs.forEach(f => { try { f(state); } catch (err) { console.error(err); } });
 });
 

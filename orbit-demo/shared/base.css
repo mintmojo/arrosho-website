@@ -48,6 +48,8 @@ h1,h2,h3,p{margin:0}
 
 /* avatar: initials inside the friend-group shape */
 .av{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--fg);font-family:var(--ui);font-weight:600;line-height:1}
+.av.clip{position:relative;isolation:isolate}
+.av.clip::before{content:'';position:absolute;inset:0;background:var(--avbg);clip-path:var(--avclip);z-index:-1}
 .avs{display:flex;align-items:center}
 .avs .av{margin-right:-5px}
 

@@ -1,7 +1,7 @@
 // Orbit demo: tiny DOM helpers shared by the app and the plan link page.
 // All text goes in with createTextNode / textContent, never as HTML,
 // so a hand-edited plan link can't inject anything.
-import { PEOPLE, GROUPS, nameOf, initialsOf } from './cast.js';
+import { PEOPLE, nameOf, initialsOf, lookOf, closeColor } from './cast.js';
 
 // replaceChildren / append / prepend turn null into the text "null". Screens here pass
 // "cond ? node : null" a lot, so skip null, undefined and false everywhere.
@@ -55,6 +55,9 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2"/>',
+  addperson: '<circle cx="10" cy="9" r="3.6"/><path d="M3.5 20.5c.8-3.7 3.4-5.6 6.5-5.6s5.7 1.9 6.5 5.6"/><path d="M18 3.5v5M15.5 6h5"/>',
+  memories: '<rect x="7.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M4.5 7.5v11a2 2 0 0 0 2 2h11"/><circle cx="11.5" cy="8" r="1.3"/><path d="M7.5 14l3.5-3.5 2.5 2.5 2-2 5 5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   rocket: '<path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2"/><path d="M9 12l3 3"/><path d="M14.5 4.5C17 3 20 3 21 3c0 1 0 4-1.5 6.5L13 16l-5-5z"/>'
 };
@@ -71,21 +74,23 @@ export function icon(name, size) {
 export function avatar(key, size, names, opts) {
   const o = opts || {};
   const p = PEOPLE[key];
-  const g = GROUPS[(p && p.group) || o.group || 'roommates'];
+  const g = lookOf((p && p.group) || o.group || 'roommates');
   const ini = initialsOf(key, names);
   const isMe = key === 'john' || key === 'jimmy';
+  // A cut-out shape (diamond, hexagon...) is drawn behind the initials (.av.clip::before), so it doesn't clip off a close friend's glow.
+  const cut = !isMe && g.pointy;
   const el = h('span', {
-    class: 'av', title: nameOf(key, names),
+    class: 'av' + (cut ? ' clip' : ''), title: nameOf(key, names),
     style: {
       width: size + 'px', height: size + 'px',
-      background: isMe ? 'var(--accent)' : g.bg,
+      background: isMe ? 'var(--accent)' : cut ? 'none' : g.bg,
       color: isMe ? 'var(--onAccent)' : 'var(--fg)',
       borderRadius: isMe ? '50%' : g.radius,
-      clipPath: isMe ? 'none' : g.clip,
-      fontSize: Math.round(size * (ini.length > 1 ? 0.32 : 0.4) * ((p && p.group === 'school') ? 0.85 : 1)) + 'px'
+      fontSize: Math.round(size * (ini.length > 1 ? 0.32 : 0.4) * (cut ? 0.85 : 1)) + 'px'
     }
   }, ini);
-  if (o.glow && p && p.close) el.style.filter = 'drop-shadow(0 0 6px var(--accentText))';
+  if (cut) { el.style.setProperty('--avbg', g.bg); el.style.setProperty('--avclip', g.clip); }
+  if (o.glow && p && p.close) el.style.filter = 'drop-shadow(0 0 6px ' + (closeColor() || 'var(--accentText)') + ')';
   return el;
 }
 

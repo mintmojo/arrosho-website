@@ -2,13 +2,14 @@
 // Gestures (Round 2, no tap delay): tap a sun zooms to it, tap again opens details,
 // long-press starts a plan, a quick second tap undoes the first and zooms out,
 // pinch zooms freely, drag moves around when zoomed in.
-import { PEOPLE, GROUPS, MY_GROUPS, nameOf, matchPull, categoryOf, norm, canon } from '../../shared/cast.js';
+import { PEOPLE, GROUPS, MY_GROUPS, lookOf, nameOf, matchPull, categoryOf, norm, canon } from '../../shared/cast.js';
 import { avatar, reducedMotion } from '../../shared/dom.js';
 import { fmtShortWhen, fmtClock, planStatus } from '../../shared/link.js';
 import { store } from './store.js';
 import { h, icon, toast, openSheet, go, popover, notInDemo, maybePushExplainer, everyAndOnWake } from './ui.js';
 import { friendKeys, upcomingPlans, planRings, groupRings, availRings, relevanceRings, pullColor, freeNow } from './data.js';
 import { sharePlan } from './planpage.js';
+import { groupLookSheet } from './looks.js';
 
 export const MAX_PULLS = 3;
 const R = [70, 116, 160];
@@ -60,7 +61,7 @@ export function homeScreen(ctx) {
     } else if (v === 'friends') {
       const lens = FLENS[s.sortF];
       if (lens === 'Groups') {
-        list = MY_GROUPS.map(g => ({ kind: 'group', id: 'group:' + g, group: g, label: GROUPS[g].label, color: GROUPS[g].color, rings: groupRings(s, g), ringNames: ['Close', 'Friends', 'Suggested'], sugRing: 2 }));
+        list = MY_GROUPS.map(g => ({ kind: 'group', id: 'group:' + g, group: g, label: GROUPS[g].label, color: lookOf(g).color, rings: groupRings(s, g), ringNames: ['Close', 'Friends', 'Suggested'], sugRing: 2 }));
       } else if (lens === "Who's free") {
         list = [{ kind: 'you', id: 'you:free', label: 'you', rings: availRings(s), ringNames: ['Free now', 'Free soon', 'Busy'] }];
       } else {
@@ -123,7 +124,7 @@ export function homeScreen(ctx) {
       let count = 0; sys.rings.forEach(rg => { count += rg.length; });
       const sun = h('button', { class: 'sun', 'data-sun': String(i), style: { left: (sys.x - 60) + 'px', top: (sys.y - 48) + 'px' } });
       if (sys.kind === 'group') {
-        const g = GROUPS[sys.group];
+        const g = lookOf(sys.group);
         sun.setAttribute('aria-label', sys.label + ' group, ' + count + ' people');
         sun.appendChild(h('span', { class: 'shape', style: { background: g.color + '2E', borderRadius: g.radius, clipPath: g.clip } },
           h('span', { class: 'w2', style: { color: g.color } }, sys.label), h('span', { class: 'c' }, count + ' PEOPLE')));
@@ -274,9 +275,9 @@ export function homeScreen(ctx) {
       }
       function on() {
         box.replaceChildren(
-          h('div', { class: 'ptitle' }, 'Free until ' + fmtClock(s.free.until)),
+          h('div', { class: 'ptitle' }, 'Free-floating until ' + fmtClock(s.free.until)),
           h('button', { class: 'opt', onclick: options }, h('span', null, 'Change the time'), icon('chev', 16)),
-          h('button', { class: 'opt', onclick: () => { store.update(x => { x.free = null; }); toast('Free is off.'); close(); } }, h('span', null, 'Turn off Free'), null),
+          h('button', { class: 'opt', onclick: () => { store.update(x => { x.free = null; }); toast('Stopped free-floating.'); close(); } }, h('span', null, 'Stop free-floating'), null),
           h('button', { class: 'more', onclick: () => { close(); go('/availability'); } }, 'Your week and who can see it ›'));
       }
       if (freeNow(s)) on(); else options();
@@ -285,7 +286,7 @@ export function homeScreen(ctx) {
   }
   function setFree(until) {
     store.update(s => { s.free = { until }; });
-    toast('Free until ' + fmtClock(until) + '.');
+    toast('Free-floating until ' + fmtClock(until) + '.');
   }
 
   // ---------- plus button ----------
@@ -350,7 +351,7 @@ export function homeScreen(ctx) {
   }
 
   // ---------- details sheet ----------
-  function openDetails(i) {
+  function openDetails(i, after) {
     const sys = systems[i]; if (!sys || sys.kind === 'slot') return;
     const s = store.s, N = names();
     const rows = [];
@@ -379,7 +380,7 @@ export function homeScreen(ctx) {
       } else if (sys.kind === 'group') {
         kids.push(h('div', { class: 'btnrow' },
           h('button', { class: 'btn soft grow', onclick: () => { close(); go('/new?group=' + sys.group); } }, 'Invite the group'),
-          h('button', { class: 'btn ghost soft', onclick: notInDemo }, 'Edit group')));
+          h('button', { class: 'btn ghost soft', onclick: () => { close(); groupLookSheet(sys.group); } }, 'Edit group')));
       } else if (sys.kind === 'plan') {
         kids.push(h('div', { class: 'btnrow' },
           h('button', { class: 'btn soft grow', onclick: () => { close(); go('/plan/' + sys.plan.id); } }, 'Open plan'),
@@ -387,7 +388,7 @@ export function homeScreen(ctx) {
       }
       return kids;
     }, {
-      onClose: () => { ui.detailClose = null; drawHint(); }
+      onClose: () => { ui.detailClose = null; drawHint(); if (after) after(); }
     });
     // For the double-tap window, taps go through the new sheet to the solar system underneath, so a quick
     // second tap counts as a double tap (close and zoom out) wherever it lands, even where the sheet covers the sun.
@@ -583,6 +584,13 @@ export function homeScreen(ctx) {
     },
     // The tutorial's tour of the views.
     showView(k) { if (view() !== k) switchView(k); },
+    // A tutorial tip's tap on the first sun: zoom in and open its details, as two taps would. Zooms back out when they close.
+    tutorialTap(done) {
+      const sun = world.querySelector('[data-sun]'); const i = sun ? +sun.getAttribute('data-sun') : -1;
+      if (i < 0 || !systems[i]) { done(); return; }
+      zoomTo(i);
+      setTimeout(() => { if (el.isConnected) openDetails(i, () => { if (el.isConnected) zoomOut(); done(); }); else done(); }, 380);
+    },
     destroy() { unsub(); ro.disconnect(); tick(); clearInterval(planTick); if (ui.detailClose) ui.detailClose(); }
   };
 }
