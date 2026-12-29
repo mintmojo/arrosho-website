@@ -1,895 +1,305 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Arrosho — Sourcing Opportunities</title>
-<meta name="description" content="Arrosho finds what's beneath the surface — qualified pipeline for recruitment agencies, and off-market development sites for builders and developers across the U.S.">
-<link rel="icon" type="image/svg+xml" href="arrosho%20logo-fedf7f80.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Archivo+Black&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arrosho</title>
+<meta name="description" content="Ethan Holbrook makes games, essays, a language app and a lot of bread. This is where it all lives.">
+<link rel="canonical" href="https://arrosho.com/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://arrosho.com/"><meta property="og:site_name" content="Arrosho">
+<meta property="og:title" content="Arrosho"><meta property="og:description" content="Ethan Holbrook makes games, essays, a language app and a lot of bread. This is where it all lives.">
+<meta property="og:image" content="https://arrosho.com/img/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="The Arrosho logo above a canyon with a teal stream running out of it">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2B3F45">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <style>
-  :root{
-    --slate:#2B3F45;
-    --steel:#6894A1;
-    --sage:#6A7062;
-    --olive:#3E442B;
-    --white:#E6E8E4;
-    --grey:#A1B0AB;
-    --black:#1B1F0A;
-  }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  html{scroll-behavior:smooth;}
-  body{
-    font-family:'Inter', sans-serif;
-    background:var(--white);
-    color:var(--black);
-    -webkit-font-smoothing:antialiased;
-  }
-  a{color:inherit; text-decoration:none;}
-  img,svg{display:block; max-width:100%;}
-  section{position:relative; overflow:hidden;}
-
-  .wrap{
-    max-width:1180px;
-    margin:0 auto;
-    padding:0 48px;
-    position:relative;
-    z-index:1;
-  }
-  .stream-bg{
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    pointer-events:none;
-    z-index:0;
-  }
-
-  /* ---------- HERO ---------- */
-  .hero{
-    min-height:100vh;
-    background:
-      radial-gradient(140% 100% at 8% 8%, rgba(27,31,10,0.55) 0%, rgba(27,31,10,0) 42%),
-      radial-gradient(140% 120% at 100% 0%, rgba(104,148,161,0.55) 0%, rgba(43,63,69,0) 55%),
-      linear-gradient(155deg, #24343A 0%, #3A555F 42%, #6894A1 78%, #7CA0AC 100%);
-    padding:56px 48px 64px;
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-    overflow:hidden;
-  }
-  .hero::after{
-    content:"";
-    position:absolute;
-    inset:0;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-    pointer-events:none;
-    mix-blend-mode:overlay;
-  }
-  .hero-inner{
-    max-width:1180px;
-    width:100%;
-    margin:0 auto;
-    position:relative;
-    z-index:1;
-  }
-  .wordmark{
-    font-family:'Archivo', sans-serif;
-    font-weight:800;
-    font-size:clamp(28px, 4vw, 40px);
-    letter-spacing:0.22em;
-    color:var(--white);
-    margin-bottom:56px;
-  }
-  .brand-word{
-    display:block;
-    height:1.6em;
-    width:auto;
-  }
-  .hero-root{
-    position:absolute;
-    right:-40px;
-    top:110px;
-    width:min(46vw, 560px);
-    opacity:0.16;
-    z-index:0;
-  }
-  h1.headline{
-    font-family:'Archivo Black', sans-serif;
-    font-weight:400;
-    font-size:clamp(40px, 7vw, 92px);
-    line-height:0.98;
-    color:var(--white);
-    letter-spacing:-0.025em;
-    max-width:920px;
-    text-transform:uppercase;
-  }
-  .hero-copy{
-    margin-top:28px;
-    max-width:640px;
-    font-size:19px;
-    line-height:1.6;
-    color:var(--white);
-    opacity:0.82;
-  }
-  .hero-copy p + p{margin-top:10px;}
-
-  .pill-nav{
-    margin-top:40px;
-    display:flex;
-    flex-wrap:wrap;
-    gap:18px;
-    position:relative;
-    z-index:1;
-  }
-  .pill{
-    display:inline-flex;
-    align-items:center;
-    gap:14px;
-    padding:20px 30px;
-    border-radius:18px;
-    background:linear-gradient(160deg, #4A5138 0%, #23260F 100%);
-    color:var(--white);
-    font-family:'Inter', sans-serif;
-    font-weight:600;
-    font-size:18px;
-    border:1px solid rgba(230,232,228,0.08);
-    cursor:pointer;
-    transition:transform 0.18s ease, box-shadow 0.18s ease;
-  }
-  .pill:hover{
-    transform:translateY(-2px);
-    box-shadow:0 10px 24px rgba(0,0,0,0.28);
-  }
-  .pill svg{width:20px; height:20px; flex-shrink:0;}
-  .pill:focus-visible{outline:2px solid var(--white); outline-offset:3px;}
-
-  /* ---------- SPLIT / SIGNATURE SECTION ---------- */
-  .split{
-    background:#D7E0E2;
-    padding:120px 48px 100px;
-  }
-  .split-head{
-    text-align:center;
-    max-width:680px;
-    margin:0 auto 84px;
-  }
-  .eyebrow{
-    font-family:'Archivo', sans-serif;
-    font-weight:700;
-    letter-spacing:0.16em;
-    text-transform:uppercase;
-    font-size:13px;
-    color:var(--steel);
-    margin-bottom:18px;
-  }
-  .split-head h2{
-    font-family:'Archivo Black', sans-serif;
-    font-size:clamp(30px, 4vw, 44px);
-    color:var(--black);
-    line-height:1.15;
-  }
-  .split-grid{
-    position:relative;
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:64px;
-    max-width:1080px;
-    margin:0 auto;
-  }
-  .root-divider{
-    position:absolute;
-    left:50%;
-    top:-64px;
-    transform:translateX(-50%);
-    width:140px;
-    height:calc(100% + 64px);
-    z-index:0;
-  }
-  .track-card{
-    background:var(--slate);
-    padding:56px 48px;
-    position:relative;
-    z-index:1;
-    color:var(--white);
-    border-radius:24px;
-  }
-  .track-card:last-child{
-    background:var(--olive);
-  }
-  .track-tag{
-    font-family:'Archivo', sans-serif;
-    font-weight:700;
-    font-size:12px;
-    letter-spacing:0.14em;
-    text-transform:uppercase;
-    color:var(--grey);
-    margin-bottom:16px;
-  }
-  .track-card h3{
-    font-family:'Archivo Black', sans-serif;
-    font-size:28px;
-    margin-bottom:16px;
-    line-height:1.2;
-  }
-  .track-card p{
-    font-size:15.5px;
-    line-height:1.65;
-    color:var(--white);
-    opacity:0.82;
-    margin-bottom:28px;
-  }
-  .track-link{
-    display:inline-flex;
-    align-items:center;
-    gap:8px;
-    font-weight:600;
-    font-size:15px;
-    color:var(--white);
-    border-bottom:1px solid rgba(230,232,228,0.4);
-    padding-bottom:3px;
-  }
-  .track-link:hover{border-color:var(--white);}
-
-  /* ---------- SERVICE DETAIL SECTIONS ---------- */
-  .service{
-    padding:110px 48px;
-    scroll-margin-top:24px;
-  }
-  .service.alt{background:#DDE0D2;}
-  .service.dark{background:var(--slate); color:var(--white);}
-  .service.dark h2{color:var(--white);}
-  .service.dark .lede{color:var(--grey);}
-  .service.dark .feature{border-bottom-color:rgba(230,232,228,0.14);}
-  .service.dark .feature h4{color:var(--white);}
-  .service.dark .feature p{color:var(--grey);}
-  .service.dark .feature-icon{background:var(--steel);}
-  .service-grid{
-    display:grid;
-    grid-template-columns:0.9fr 1.1fr;
-    gap:72px;
-    align-items:start;
-  }
-  .service-label{
-    font-family:'Archivo', sans-serif;
-    font-weight:700;
-    font-size:13px;
-    letter-spacing:0.14em;
-    text-transform:uppercase;
-    color:var(--steel);
-    margin-bottom:20px;
-  }
-  .service h2{
-    font-family:'Archivo Black', sans-serif;
-    font-size:clamp(30px, 3.4vw, 42px);
-    color:var(--black);
-    line-height:1.15;
-    margin-bottom:22px;
-  }
-  .service .lede{
-    font-size:17px;
-    line-height:1.65;
-    color:var(--olive);
-    max-width:420px;
-  }
-  .feature-list{
-    display:flex;
-    flex-direction:column;
-    gap:28px;
-  }
-  .feature{
-    display:flex;
-    gap:20px;
-    padding-bottom:28px;
-    border-bottom:1px solid rgba(27,31,10,0.1);
-  }
-  .feature:last-child{border-bottom:none; padding-bottom:0;}
-  .feature-icon{
-    width:44px; height:44px;
-    border-radius:12px;
-    background:var(--slate);
-    display:flex; align-items:center; justify-content:center;
-    flex-shrink:0;
-  }
-  .feature-icon svg{width:20px; height:20px;}
-  .feature h4{
-    font-family:'Inter', sans-serif;
-    font-size:17px;
-    font-weight:600;
-    margin-bottom:6px;
-    color:var(--black);
-  }
-  .feature p{
-    font-size:15px;
-    line-height:1.6;
-    color:var(--olive);
-  }
-
-  /* ---------- CONSULTATIONS ---------- */
-  .consult{
-    background:var(--slate);
-    color:var(--white);
-    padding:100px 48px;
-    text-align:center;
-  }
-  .consult .eyebrow{color:var(--grey);}
-  .consult h2{
-    font-family:'Archivo Black', sans-serif;
-    font-size:clamp(28px, 3.6vw, 40px);
-    max-width:680px;
-    margin:0 auto 20px;
-    line-height:1.2;
-  }
-  .consult p{
-    max-width:560px;
-    margin:0 auto 36px;
-    font-size:16.5px;
-    line-height:1.65;
-    color:var(--white);
-    opacity:0.8;
-  }
-  .steps{
-    display:grid;
-    grid-template-columns:repeat(3, 1fr);
-    gap:24px;
-    max-width:900px;
-    margin:48px auto 0;
-    text-align:left;
-  }
-  .step{
-    background:rgba(230,232,228,0.06);
-    border:1px solid rgba(230,232,228,0.12);
-    border-radius:16px;
-    padding:28px 24px;
-  }
-  .step-num{
-    font-family:'Archivo', sans-serif;
-    font-weight:800;
-    color:var(--steel);
-    font-size:14px;
-    margin-bottom:12px;
-  }
-  .step h4{font-size:16px; font-weight:600; margin-bottom:8px;}
-  .step p{font-size:14px; opacity:0.75; margin:0;}
-
-  .btn-primary{
-    display:inline-flex;
-    align-items:center;
-    gap:10px;
-    background:var(--steel);
-    color:var(--black);
-    font-weight:600;
-    font-size:16px;
-    padding:16px 28px;
-    border-radius:14px;
-    border:none;
-    cursor:pointer;
-    transition:transform 0.15s ease, background 0.15s ease;
-  }
-  .btn-primary:hover{background:#7CA0AC; transform:translateY(-2px);}
-
-  /* ---------- WHO WE ARE ---------- */
-  .who{
-    padding:110px 48px;
-    background:var(--white);
-  }
-  .who-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:64px;
-    align-items:center;
-  }
-  .who h2{
-    font-family:'Archivo Black', sans-serif;
-    font-size:clamp(30px, 3.6vw, 42px);
-    line-height:1.15;
-    margin-bottom:22px;
-  }
-  .who p{
-    font-size:16.5px;
-    line-height:1.7;
-    color:var(--olive);
-    margin-bottom:16px;
-  }
-  .who-mark{
-    background:var(--olive);
-    border-radius:24px;
-    padding:48px;
-    color:var(--white);
-  }
-  .who-mark .word{
-    font-family:'Archivo', sans-serif;
-    font-weight:800;
-    letter-spacing:0.18em;
-    font-size:22px;
-    margin-bottom:24px;
-  }
-  .who-mark p{color:var(--grey); font-size:15px; line-height:1.7;}
-  .who-mark p + p{margin-top:14px;}
-
-  /* ---------- CONTACT ---------- */
-  .contact{
-    background:var(--olive);
-    color:var(--white);
-    padding:110px 48px;
-  }
-  .contact-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:64px;
-  }
-  .contact h2{
-    font-family:'Archivo Black', sans-serif;
-    font-size:clamp(28px, 3.6vw, 40px);
-    line-height:1.2;
-    margin-bottom:18px;
-  }
-  .contact p.lede{
-    font-size:16px;
-    line-height:1.65;
-    opacity:0.82;
-    max-width:420px;
-    margin-bottom:32px;
-  }
-  .contact-info{display:flex; flex-direction:column; gap:18px;}
-  .contact-row{
-    display:flex;
-    align-items:center;
-    gap:14px;
-    font-size:16px;
-  }
-  .contact-row .ic{
-    width:38px; height:38px;
-    border-radius:10px;
-    background:rgba(230,232,228,0.1);
-    display:flex; align-items:center; justify-content:center;
-  }
-  .contact-row .ic svg{width:17px; height:17px;}
-
-  form.contact-form{
-    background:rgba(230,232,228,0.06);
-    border:1px solid rgba(230,232,228,0.14);
-    border-radius:18px;
-    padding:36px;
-  }
-  form.contact-form label{
-    display:block;
-    font-size:13px;
-    font-weight:600;
-    letter-spacing:0.04em;
-    margin-bottom:8px;
-    color:var(--grey);
-  }
-  form.contact-form input,
-  form.contact-form select,
-  form.contact-form textarea{
-    width:100%;
-    background:rgba(27,31,10,0.35);
-    border:1px solid rgba(230,232,228,0.16);
-    border-radius:10px;
-    padding:12px 14px;
-    color:var(--white);
-    font-family:'Inter', sans-serif;
-    font-size:15px;
-    margin-bottom:20px;
-  }
-  form.contact-form textarea{resize:vertical; min-height:90px;}
-  form.contact-form input::placeholder,
-  form.contact-form textarea::placeholder{color:rgba(230,232,228,0.4);}
-
-  footer{
-    background:var(--black);
-    color:var(--grey);
-    text-align:center;
-    padding:32px 24px;
-    font-size:13px;
-  }
-  footer a{
-    color:var(--grey);
-    border-bottom:1px solid rgba(161,176,171,0.3);
-  }
-  footer a:hover{color:var(--white);}
-  .foot-links{margin-top:10px; display:flex; gap:18px; justify-content:center; flex-wrap:wrap;}
-
-  @media (max-width:860px){
-    .wrap{padding:0 24px;}
-    .hero{padding:36px 24px 48px;}
-    .split, .service, .who, .contact, .consult{padding-left:24px; padding-right:24px;}
-    .split-grid, .service-grid, .who-grid, .contact-grid{grid-template-columns:1fr;}
-    .track-card:first-child, .track-card:last-child{border-radius:24px;}
-    .root-divider{display:none;}
-    .steps{grid-template-columns:1fr;}
-    .hero-root{display:none;}
-  }
+@font-face{font-family:"Archivo Black";font-weight:400;font-display:swap;src:url(fonts/archivo-black.woff2) format("woff2")}
+@font-face{font-family:"Archivo";font-weight:600;font-display:swap;src:url(fonts/archivo-600.woff2) format("woff2")}
+@font-face{font-family:"Archivo";font-weight:700;font-display:swap;src:url(fonts/archivo-700.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-500.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-600.woff2) format("woff2")}
+:root{color-scheme:light;--slate:#2B3F45;--steel:#6894A1;--sage:#6A7062;--olive:#3E442B;--sand:#E6E8E4;--grey:#A1B0AB;--ink:#1B1F0A;--teal:#3F9EAF}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd,figure,blockquote{margin:0;padding:0}ul{list-style:none}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(40px,4vw,52px)}
+h3{font:700 20px/1.3 Archivo,sans-serif}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1.5px}
+:focus-visible{outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px #161819;border-radius:4px}
+img{display:block;max-width:100%;height:auto}
+#flow{position:relative}
+#stream{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+section{padding:104px 40px 128px}
+/* each section starts with a squiggle in its own color, like the canyon floor */
+#can,#essays,#bedrock,#fun,#dry,#contact{position:relative}
+#can::before,#essays::before,#bedrock::before,#fun::before,#dry::before,#contact::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:clamp(26px,3vw,40px);background:inherit;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V16C180 0 330 2 520 18S880 40 1080 20 1340 4 1440 14V40z'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V16C180 0 330 2 520 18S880 40 1080 20 1340 4 1440 14V40z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+#essays::before,#fun::before,#contact::before{transform:scaleX(-1)}
+.row{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);row-gap:36px;max-width:1240px;margin:0 auto}
+.row>*{grid-column:1}.row>.r{grid-column:3}.row>.one{grid-row:1}.row>.two{grid-row:2}.row>.three{grid-row:3}
+.go{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;font-weight:600;text-decoration:none;background:var(--ink);color:var(--sand)}
+.go:hover{background:var(--slate)}
+@media(max-width:1000px){.bio .in{margin-top:0!important}section{padding:76px 20px 104px 58px}.row{display:block}.row>*+*{margin-top:28px}.row>.far-gap{margin-top:56px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="wm" viewBox="30 80 1856 340"><g transform="translate(-8,23) scale(.9)"><path fill="currentColor" d="M222 70h56l113.500 360h-76L250 155l-65.500 275h-76z"/><g fill="none" stroke="#3F9EAF" stroke-linecap="round"><path stroke-width="17.5" d="M54.620 362.980C60.200 357.390 66.740 335.870 88.090 329.470C109.430 323.070 155.750 336.560 182.670 324.570C209.590 312.590 222.680 269.540 249.600 257.560C276.520 245.570 321.690 256.480 344.190 252.660C368 248.600 381.500 219 392 204.500"/><path stroke-width="13.75" opacity=".75" d="M72.370 370.860C77.290 365.940 83.070 346.940 101.900 341.300C120.730 335.650 161.610 347.550 185.360 336.980C209.110 326.400 220.660 288.420 244.410 277.850C268.160 267.270 308.020 276.890 327.870 273.530C354 268.500 375 224 392 204.500"/><path stroke-width="11.25" opacity=".5" d="M89.120 378.750C93.390 374.480 98.390 358.020 114.710 353.120C131.030 348.230 166.460 358.550 187.040 349.380C207.630 340.220 217.640 307.300 238.220 298.130C258.810 288.970 293.350 297.310 310.550 294.390C340 289 368 238 392 204.500"/></g></g><g fill="currentColor"><g id="r"><path d="M392 90h47v148l18 172h-65z"/><path d="M435 90h95q58 0 58 58v32q0 58-58 58h-95v-46h81q26 0 26-28t-26-28h-81z"/><path d="M492 220h49l61 190h-65z"/></g><use href="#r" x="254"/><path id="o" fill-rule="evenodd" d="M900 150q0-64 64-64h72q64 0 64 64v200q0 64-64 64h-72q-64 0-64-64zM952 163q0-36 27-36h42q27 0 27 36v174q0 36-27 36h-42q-27 0-27-36z"/><use href="#o" x="727"/><path transform="translate(1146)" d="M190 163h-47Q143 133 113 133H77Q47 133 47 163v34Q47 227 77 227h66Q190 227 190 274v66Q190 410 120 410H60Q0 410 0 350v-30h47v27Q47 367 77 367h43Q143 367 143 337v-34Q143 273 113 273H47Q0 273 0 226v-66Q0 90 70 90h60Q190 90 190 150z"/><path d="M1380 90h47l18 320h-65zM1515 90h65v320h-47zM1432 226h93l3 48h-93z"/></g></symbol></svg>
 
-<!-- ===================== HERO ===================== -->
+<main id="flow">
+<style>
+.hero{--g:50%;--base:128px;position:relative;padding:0;background:var(--slate);color:var(--sand);overflow:hidden}
+.top{max-width:1260px;margin:0 auto;padding:clamp(32px,7vh,68px) 40px 0}
+.top h1{margin:0;line-height:0}.top h1 svg{width:min(100%,900px);aspect-ratio:1856/340;height:auto;display:block;margin:0 auto}
+.scene{position:relative;height:435px;margin-top:clamp(32px,6vh,56px)}
+.wall{position:absolute;bottom:var(--base);left:0;right:0}
+.wall>*{display:flex;align-items:center;height:53px;margin-top:-1px}
+.wall>:last-child{height:100px;padding-bottom:47px}
+#cliff{right:auto;width:var(--g);padding:0;border:0;background:none;cursor:pointer}
+#cliff:focus-visible{outline-offset:-3px;box-shadow:inset 0 0 0 6px #161819}
+.far{width:calc(100% - var(--o)*var(--k,1));background:#49707D;clip-path:polygon(0 0,calc(100% - var(--s,13px)) 0,100% 100%,0 100%)}
+.far:nth-child(even){background:#426673}
+.rock a{margin-left:calc(var(--g) + var(--o)*var(--k,1));padding-left:34px;background:#6894A1;color:var(--ink);font:700 18px/1 Archivo,sans-serif;text-decoration:none;clip-path:polygon(13px 0,100% 0,100% 100%,0 100%);transition:background .15s}
+.rock{pointer-events:none}.rock a{pointer-events:auto}
+.rock a:nth-child(even){background:#628F9D}
+.rock a:hover{background:#A9C6CE}.rock a:focus-visible{outline:3px solid var(--ink);outline-offset:-7px;box-shadow:none}
+#depth{position:absolute;bottom:var(--base);left:calc(var(--g) - 278px);width:560px;height:320px}
+.ground{position:absolute;left:0;bottom:-1px;width:100%;height:184px;pointer-events:none}
+#rocks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+@media(max-width:760px){.hero{--g:29%;--base:100px}.top{padding:32px 20px 0}.scene{height:423px;margin-top:36px}.wall{--k:.42;--s:7px}.wall>*{height:57px}.rock a{padding-left:26px}#depth{width:230px;height:296px;left:calc(var(--g) - 115px)}.ground{height:146px}}
+</style>
 <section class="hero" id="top">
-  <svg class="stream-bg" viewBox="0 0 1200 800" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-20,560 C 150,520 220,610 340,580 C 460,550 520,640 660,600 C 800,560 860,650 1000,610 C 1100,585 1160,610 1230,590" stroke="#E6E8E4" stroke-width="2" opacity="0.16"/>
-    <path d="M-20,610 C 140,660 240,600 360,630 C 480,660 560,590 690,625 C 820,660 900,600 1020,635 C 1110,660 1170,630 1230,650" stroke="#E6E8E4" stroke-width="1.5" opacity="0.1"/>
-    <path d="M-20,505 C 160,470 210,540 330,515 C 460,488 540,545 650,520 C 780,492 850,545 980,520 C 1080,500 1150,520 1230,505" stroke="#E6E8E4" stroke-width="1.5" opacity="0.09"/>
-  </svg>
-  <svg class="hero-root" viewBox="0 0 400 500" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M40 40 C 100 70 90 110 150 135 C 210 160 220 120 280 145 C 330 166 320 205 370 225" stroke="#E6E8E4" stroke-width="3" stroke-linecap="round"/>
-    <path d="M30 250 C 90 275 85 315 145 338 C 205 361 215 322 275 345 C 325 364 318 400 368 418" stroke="#E6E8E4" stroke-width="3" stroke-linecap="round"/>
-    <path d="M10 145 C 70 168 65 202 125 222" stroke="#E6E8E4" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
-    <path d="M60 440 C 120 458 130 430 190 445" stroke="#E6E8E4" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
-  </svg>
-  <div class="hero-inner">
-    <div class="wordmark"><svg class="brand-word" viewBox="-6.6 0 1874.1 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arrosho">
+<header class="top"><h1><svg role="img" aria-label="Arrosho"><use href="#wm"/></svg></h1></header>
+<div class="scene">
+<svg id="depth" viewBox="0 0 560 320" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#6A7062" d="M236 236H320L420 320H130z"/>
+<path fill="#36505A" d="M60 100H190l10 40h14l10 50h10l18 60 10 70H60zM500 84H372l-10 46h-16l-10 52h-12l-20 58-10 80h206z"/>
+<path fill="#3D5E6A" d="M0 50H140l14 50h26l12 56h16l16 64 22 100H0zM560 30H430l-12 56h-28l-14 62h-18l-14 60-26 112h242z"/>
+</svg>
+<button class="wall" id="cliff" type="button" aria-label="Knock some rocks loose"><span class="far" style="--o:218px"></span><span class="far" style="--o:166px"></span><span class="far" style="--o:114px"></span><span class="far" style="--o:98px"></span><span class="far" style="--o:58px"></span></button>
+<nav class="wall rock" aria-label="Sections"><a style="--o:218px" href="#can">What I can do</a><a style="--o:176px" href="#essays">Essays</a><a style="--o:140px" href="#bedrock">Bedrock</a><a style="--o:100px" href="#fun">Fun</a><a style="--o:62px" href="resume.html">Resume</a></nav>
+<svg class="ground" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#6A7062" d="M0 14C240 0 420 26 720 14s480-14 720 0v186H0z"/>
+<path fill="#A1B0AB" d="M0 74c220-26 380 14 620 4s500-40 820-8v130H0z"/>
+<path fill="#E6E8E4" d="M0 134c260-26 420 16 700 2s460-34 740-6v70H0z"/>
+</svg>
+<svg id="rocks" aria-hidden="true"></svg>
+</div>
 
-  
-  <g transform="translate(-8,23) scale(0.9)">
-    <polygon points="222,70 278,70 391.5,430 315.5,430 250,155 184.5,430 108.5,430" fill="currentColor"></polygon>
-    <path d="M 54.62,362.98 C 60.20,357.39 66.74,335.87 88.09,329.47 C 109.43,323.07 155.75,336.56 182.67,324.57 C 209.59,312.59 222.68,269.54 249.60,257.56 C 276.52,245.57 321.69,256.48 344.19,252.66 C 368.00,248.60 381.50,219.00 392.00,204.50" fill="none" stroke="#3F9EAF" stroke-width="17.5" stroke-linecap="round"></path>
-    <path d="M 72.37,370.86 C 77.29,365.94 83.07,346.94 101.90,341.30 C 120.73,335.65 161.61,347.55 185.36,336.98 C 209.11,326.40 220.66,288.42 244.41,277.85 C 268.16,267.27 308.02,276.89 327.87,273.53 C 354.00,268.50 375.00,224.00 392.00,204.50" fill="none" stroke="#3F9EAF" stroke-width="13.75" stroke-linecap="round" opacity="0.75"></path>
-    <path d="M 89.12,378.75 C 93.39,374.48 98.39,358.02 114.71,353.12 C 131.03,348.23 166.46,358.55 187.04,349.38 C 207.63,340.22 217.64,307.30 238.22,298.13 C 258.81,288.97 293.35,297.31 310.55,294.39 C 340.00,289.00 368.00,238.00 392.00,204.50" fill="none" stroke="#3F9EAF" stroke-width="11.25" stroke-linecap="round" opacity="0.5"></path>
-  </g>
-
-  
-  <g transform="translate(392,0)">
-    <polygon fill="currentColor" points="0,90 47,90 47,238 65,410 0,410"></polygon>
-    <path fill="currentColor" d="M 47,90 L 138,90 Q 196,90 196,148 L 196,180 Q 196,238 138,238 L 47,238 L 47,192 L 124,192 Q 150,192 150,164 Q 150,136 124,136 L 47,136 Z"></path>
-    <path fill="currentColor" d="M 100,220 L 149,220 L 210,410 L 145,410 Z"></path>
-  </g>
-
-  
-  <g transform="translate(646,0)">
-    <polygon fill="currentColor" points="0,90 47,90 47,238 65,410 0,410"></polygon>
-    <path fill="currentColor" d="M 47,90 L 138,90 Q 196,90 196,148 L 196,180 Q 196,238 138,238 L 47,238 L 47,192 L 124,192 Q 150,192 150,164 Q 150,136 124,136 L 47,136 Z"></path>
-    <path fill="currentColor" d="M 100,220 L 149,220 L 210,410 L 145,410 Z"></path>
-  </g>
-
-  
-  <g transform="translate(900,0)">
-    <path fill="currentColor" fill-rule="evenodd" d="&#xA;      M 0,150 Q 0,86 64,86 L 136,86 Q 200,86 200,150 L 200,350 Q 200,414 136,414 L 64,414 Q 0,414 0,350 Z&#xA;      M 52,163 Q 52,127 79,127 L 121,127 Q 148,127 148,163 L 148,337 Q 148,373 121,373 L 79,373 Q 52,373 52,337 Z"></path>
-  </g>
-
-  
-  <g transform="translate(1146,0)">
-    <path fill="currentColor" d="&#xA;      M 190,163 L 143,163 Q 143,133 113,133 L 77,133 Q 47,133 47,163&#xA;      L 47,197 Q 47,227 77,227 L 143,227 Q 190,227 190,274 L 190,340&#xA;      Q 190,410 120,410 L 60,410 Q 0,410 0,350 L 0,320 L 47,320 L 47,347&#xA;      Q 47,367 77,367 L 120,367 Q 143,367 143,337 L 143,303&#xA;      Q 143,273 113,273 L 47,273 Q 0,273 0,226 L 0,160 Q 0,90 70,90&#xA;      L 130,90 Q 190,90 190,150 Z"></path>
-  </g>
-
-  
-  <g transform="translate(1380,0)">
-    <polygon fill="currentColor" points="0,90 47,90 65,410 0,410"></polygon>
-    <polygon fill="currentColor" points="135,90 200,90 200,410 153,410"></polygon>
-    <polygon fill="currentColor" points="52,226 145,226 148,274 55,274"></polygon>
-  </g>
-
-  
-  <g transform="translate(1627,0)">
-    <path fill="currentColor" fill-rule="evenodd" d="&#xA;      M 0,150 Q 0,86 64,86 L 136,86 Q 200,86 200,150 L 200,350 Q 200,414 136,414 L 64,414 Q 0,414 0,350 Z&#xA;      M 52,163 Q 52,127 79,127 L 121,127 Q 148,127 148,163 L 148,337 Q 148,373 121,373 L 79,373 Q 52,373 52,337 Z"></path>
-  </g>
-</svg></div>
-    <h1 class="headline">Sourcing opportunities</h1>
-    <div class="hero-copy">
-      <p>Here at Arrosho we truly source opportunities.</p>
-      <p style="text-wrap:balance;">We understand the root, find the source, and treat leaks so that worries grow into opportunities.</p>
-    </div>
-    <nav class="pill-nav" aria-label="Site sections">
-      <a class="pill" href="#consultations">Consultations
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-      </a>
-      <a class="pill" href="#lead-generation">Lead generation
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>
-      </a>
-      <a class="pill" href="#off-market-sourcing">Off-market sourcing
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-      </a>
-      <a class="pill" href="#who-we-are">Who we are
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="pill" href="#contact">Contact
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-      </a>
-    </nav>
-  </div>
 </section>
 
-<!-- ===================== SPLIT / SIGNATURE ===================== -->
-<section class="split">
-  <svg class="stream-bg" viewBox="0 0 1200 900" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-20,120 C 160,150 220,90 360,115 C 500,140 560,85 700,110 C 840,135 900,85 1040,105 C 1130,118 1180,110 1230,115" stroke="#6A7062" stroke-width="2" opacity="0.14"/>
-    <path d="M-20,800 C 150,770 230,830 370,800 C 510,770 580,825 720,800 C 850,777 920,825 1050,800 C 1130,785 1180,800 1230,790" stroke="#6894A1" stroke-width="2" opacity="0.13"/>
-  </svg>
-  <div class="split-head" style="position:relative; z-index:1;">
-    <div class="eyebrow">One source, two channels</div>
-    <h2>We source in two directions — the same way, for two different rooms.</h2>
-  </div>
-  <div class="split-grid">
-    <svg class="root-divider" viewBox="0 0 180 500" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M90 -20 C 100 40 80 70 92 120 C 104 170 84 190 90 230" stroke="#6894A1" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
-      <path d="M90 230 C 96 265 60 275 40 310 C 22 342 26 380 14 420 C 8 438 10 458 4 480" stroke="#6894A1" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-      <path d="M90 230 C 84 265 120 275 140 310 C 158 342 154 380 166 420 C 172 438 170 458 176 480" stroke="#6894A1" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-      <circle cx="90" cy="230" r="5" fill="#6894A1" opacity="0.9"/>
-    </svg>
-    <div class="track-card">
-      <div class="track-tag">For recruitment &amp; staffing agencies</div>
-      <h3>A pipeline that doesn't rely on referrals</h3>
-      <p>Cold email systems built specifically for staffing and recruitment firms — targeted lists, tested sequences, and inboxes that stay deliverable while you sleep.</p>
-      <a class="track-link" href="#lead-generation">See how lead generation works ↓</a>
-    </div>
-    <div class="track-card">
-      <div class="track-tag">For builders &amp; developers</div>
-      <h3>Development sites before they hit the market</h3>
-      <p>We identify, vet, and bring you land and infill opportunities across the U.S. and in your local area, before they're listed — so you're negotiating instead of competing.</p>
-      <a class="track-link" href="#off-market-sourcing">See how sourcing works ↓</a>
-    </div>
-  </div>
+<style>
+.bio{padding-top:0}.bio h2{margin:4px 0 24px}.bio p+p{margin-top:20px}.bio .txt{font-size:19px}
+.name{align-self:center;font:600 clamp(26px,3vw,40px)/1.25 Archivo,sans-serif;letter-spacing:-.015em;color:#1f6573;text-wrap:balance}
+@media(max-width:1000px){.bio{padding-top:0}.bio h2{margin-top:0}}
+</style>
+<section class="bio" id="who"><div class="row">
+<div class="r one"><h2>Hi, I'm Ethan.</h2><div class="txt">
+<p>I make things, but I've never been good at picking just one kind, so I make everything to see how it ticks.</p>
+<p>In high school I rebuilt a V8 engine. I later taught myself Excel (pre-AI), because planning and executing an office task took a couple of days and I thought it should take a few hours. Then it did. Since then I've made a typeface, a language app, party games, Roblox games, recipes from scratch and a lot of bread. (I have 2 sourdough starters.)</p>
+<p>I'm studying human resource management at BYU, and I want to end up in healthcare. I also write essays and I'm teaching myself the piano, because creating makes me happy.</p>
+</div></div>
+<p class="name one far-gap">Arrosho comes from &ldquo;arroyo,&rdquo; Spanish for brook. Everything I make flows through Arrosho as a living stream of ideas.</p>
+</div></section>
+
+<style>
+#can{background:#1F5463;color:#F1F4F0}
+#can h3{font-size:24px}#can .when{color:#BFD5DA;font-size:15px;margin-top:4px}
+.now{margin-top:18px;font-size:19px;line-height:1.45}.now li{padding:14px 0;border-bottom:1px solid #437886}.now b{font-weight:600}
+.can{margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+.can dt{font:700 18px/1.3 Archivo,sans-serif}.can dd{margin-top:6px;font-size:16px}
+#can h3+.can{margin-top:22px}
+@media(max-width:560px){.can{grid-template-columns:1fr}}
+</style>
+<section id="can"><div class="row">
+<h2>What I can do</h2>
+<div>
+<h3>Learning and making right now</h3><p class="when">Updated December 28, 2026</p>
+<ul class="now">
+<li><b>Roblox games,</b> mine and helping + Studios with theirs</li>
+<li><b>Piano,</b> by ear, so I can write my own music</li>
+<li><b>Italian,</b> starting from Spanish, with my own app, Bedrock</li>
+<li><b>Snowflake essays,</b> first one out December 31</li>
+</ul>
+</div>
+<div class="r far-gap">
+<h3>Picked up so far</h3>
+<dl class="can">
+<div><dt>Systems</dt><dd>Took an office planning job from a couple of days to a few hours in Excel. Built a supply ordering system that's still in use today.</dd></div>
+<div><dt>Design</dt><dd>Drew the Arrosho wordmark, then turned it into a 92-character typeface.</dd></div>
+<div><dt>Languages</dt><dd>Fluent in Spanish after two years living in Argentina. Built a course to teach it.</dd></div>
+<div><dt>Building</dt><dd>A V8, an e-reader, and the apps on this site.</dd></div>
+</dl>
+</div></div></section>
+
+<style>
+#essays{background:#CFDDE1}
+#essays .lead{font-size:19px;margin-bottom:24px}
+.books{margin-top:44px;padding-top:28px;border-top:2px solid #8fb0b9}
+.books ul{margin-top:14px;display:grid;gap:10px;font:600 19px/1.35 Archivo,sans-serif}
+.flake{display:grid;gap:32px;justify-items:center;align-content:center}.flake>div{width:100%;max-width:440px}
+#snow{width:100%;max-width:340px;aspect-ratio:1;display:block;color:#fff}
+.flake blockquote{font:600 clamp(22px,2.2vw,28px)/1.3 Archivo,sans-serif;letter-spacing:-.01em}
+.flake cite{display:block;margin-top:12px;font:400 15px/1.5 Inter,sans-serif}
+#again{font:600 16px Inter,sans-serif;min-height:46px;margin-top:22px;padding:0 20px;border:2px solid var(--slate);border-radius:10px;background:none;color:var(--slate);cursor:pointer}#again:hover{background:var(--slate);color:#fff}
+@media(min-width:621px) and (max-width:1000px){.flake{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}}
+@media(min-width:1001px){.flake{grid-row:1/3}#essays .row{grid-template-rows:auto 1fr}}
+</style>
+<section id="essays"><div class="row">
+<h2>Snowflake essays</h2>
+<div><p class="lead">Free essays on Substack, every other Thursday. No two snowflakes are the same, and I'm never the same person who wrote the last one. The first comes out December 31.</p>
+<a class="go" href="https://substack.com/@holbrookethan">Read them on Substack</a>
+<div class="books"><h3>Books I'm writing</h3><ul><li>To Know and Not Do</li><li>Growing Your Purpose</li><li>Receiving as a Giver</li><li>Commandments, a Guide to Find Joy</li></ul></div></div>
+<div class="r flake"><svg id="snow" viewBox="-100 -100 200 200" role="img" aria-label="A snowflake drawn at random"></svg>
+<div><blockquote>&ldquo;See, creativity creates happiness; and if I can inspire you, I am happy.&rdquo;<cite>From the first essay</cite></blockquote>
+<button id="again" type="button">Grow another snowflake</button></div></div>
+</div></section>
+
+<style>
+#bedrock{background:#161819;color:var(--sand)}
+.bed{align-items:center}.bed img{width:100%;max-width:380px;justify-self:center;border-radius:19%}
+.bed h2{margin-bottom:22px}.bed p{font-size:19px}.bed p+p{margin-top:16px;font-size:17px;color:#c3ccc8}
+.bed .go{margin-top:28px;background:var(--teal);color:#0d1517}.bed .go:hover{background:#62b7c6}
+@media(max-width:1000px){.bed img{max-width:200px}}
+</style>
+<section id="bedrock"><div class="row bed">
+<img class="one" src="img/bedrock.svg" alt="Bedrock app icon: layers of rock split by a stream" width="512" height="512">
+<div class="r one"><h2>Bedrock</h2><p>A free Spanish course and vocabulary trainer. Each lesson teaches one decision, and you build sentences from rules instead of memorizing phrases.</p><p>It works offline, and everything you do stays on your own device.</p><a class="go" href="https://arrosho.com/bedrock/">Start learning Spanish</a></div>
+</div></section>
+
+<style>
+#fun{background:#C6CF9C;color:var(--ink)}#fun .row{row-gap:44px}
+.card{border-radius:18px;overflow:hidden;background:#fff;color:var(--ink);display:flex;flex-direction:column}
+.card .pic{height:300px;width:100%;object-fit:cover}.card .hat{object-fit:contain;padding:28px}
+.card>div{padding:26px 30px 30px;flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.card h3{font-size:28px}.card p{margin:8px 0 20px}.night{background:#2A3019;color:var(--sand)}
+.st{font-size:15px;color:#464D2C}.card .st{margin:auto 0 0;color:#cfd6c3}
+.small h3{font-size:22px}.small p{margin-top:8px}
+@media(max-width:620px){.card .pic{height:210px}.card>div{padding:22px 24px 26px}}
+</style>
+<section id="fun"><div class="row">
+<h2>Fun</h2>
+<div class="card two"><img class="pic hat" src="img/jestfest.svg" alt="Jest Fest logo: a jester hat with a propeller" width="200" height="200"><div><h3>Jest Fest</h3><p>Party games for one shared screen. Everyone else joins from their phone with a room code.</p><a class="go" href="https://arrosho.com/jestfest/">Host a game night</a></div></div>
+<div class="card night r two"><img class="pic" src="img/reverse-fetch.jpg" alt="A Roblox player standing beside Blip, a purple dog in a straw hat" width="840" height="570"><div><h3>Reverse Fetch</h3><p>You make your pet mad, and it hunts you through an endless course on Roblox. This is Blip. He looks nice here.</p><p class="st">In playtesting</p></div></div>
+<div class="small three"><h3>The Unfinished Tower</h3><p>A Roblox climb. Take the stairs or the elevator? Both get you to the top.</p><p class="st">First five floors built</p></div>
+<div class="small r three"><h3>Helping + Studios</h3><p>Another Roblox studio. I help design and build their games.</p><p class="st">Working on it now</p></div>
+</div></section>
+
+<style>
+#dry{background:#C99B72}
+.fail p{margin-top:10px;max-width:62ch}
+.fail h3{font-size:26px}.fail .got{margin-top:16px;font:600 20px/1.4 Archivo,sans-serif}
+</style>
+<section id="dry"><div class="row">
+<h2>What didn't work</h2>
+<div class="fail two"><h3>Arrosho Real Estate</h3><p>I went looking for property before it hit the market. I texted about 8,000 homeowner contacts in Georgia, Arizona and Texas, and 352 turned into conversations. Houston answered at almost twice the rate of Georgia and Arizona.</p><p class="got">What I kept: where you ask matters more than how you word&nbsp;it.</p></div>
+<div class="fail r two far-gap"><h3>Arrosho Lead Gen</h3><p>I built a cold email system to book meetings for healthcare staffing agencies. Things outside my control pushed the launch past three due dates, so it went out in November, right before the holidays, and mostly got out-of-office replies. I never signed a client.</p><p class="got">What I kept: a late launch is a different launch.</p></div>
+</div></section>
+
+<style>
+#contact{background:var(--slate);color:var(--sand);padding-bottom:72px}
+#contact .mail{display:inline-block;padding:9px 0;margin-top:-9px;font:700 clamp(22px,3.2vw,38px)/1.2 Archivo,sans-serif;letter-spacing:-.01em}
+#contact p{margin:16px 0 32px;max-width:52ch}
+#contact .go{background:var(--sand);color:var(--ink)}#contact .go:hover{background:#fff}
+.big h2{font-size:clamp(38px,5.2vw,68px);line-height:1}#contact .big p{margin:24px 0 0;font-size:clamp(19px,1.7vw,22px);line-height:1.45;max-width:32ch}
+.foot{position:relative;z-index:2;max-width:1240px;margin:88px auto 0;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;font-size:15px}.foot a{margin-left:auto}@media(max-width:620px){.foot a{margin-left:0}}
+.foot a{padding:11px 0}.foot svg{width:130px;height:25px;display:block}
+</style>
+<section id="contact"><div class="row">
+<div class="big"><h2>Resume and contact</h2><p>Got an idea, a problem you can't figure out, or a better bread recipe? I want to hear it.</p></div>
+<div class="r one"><a class="mail" href="mailto:ethan@arrosho.com">ethan@arrosho.com</a><p>Email is the best way to reach me. The resume is one page, kept up to date and ready to print.</p><a class="go" href="resume.html">Open my resume</a></div>
+</div>
+<footer class="foot"><svg role="img" aria-label="Arrosho"><use href="#wm"/></svg><span>Ethan Holbrook, 2026</span><a href="https://arrosho.com/terms.html">Terms and conditions</a></footer>
 </section>
-
-<!-- ===================== LEAD GENERATION ===================== -->
-<section class="service dark" id="lead-generation">
-  <svg class="stream-bg" viewBox="0 0 1200 700" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-20,90 C 140,60 210,120 340,95 C 470,70 540,120 670,95 C 800,72 870,115 1000,95 C 1090,82 1160,92 1230,88" stroke="#2B3F45" stroke-width="2" opacity="0.08"/>
-    <path d="M-20,630 C 160,600 240,650 380,625 C 520,600 590,645 730,620 C 860,598 930,640 1060,618 C 1130,606 1180,618 1230,612" stroke="#6894A1" stroke-width="2" opacity="0.1"/>
-  </svg>
-  <div class="wrap service-grid">
-    <div>
-      <div class="service-label">Lead generation</div>
-      <h2>Pipeline for recruitment and staffing agencies</h2>
-      <p class="lede">We run the outreach engine — list building, copy, sending infrastructure, and reply handling — so your desk stays full of qualified conversations, not cold silence.</p>
-    </div>
-    <div class="feature-list">
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
-        <div>
-          <h4>Targeted list building</h4>
-          <p>Lists built around the roles and industries your agency actually places — not generic B2B scraping.</p>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="m4 4 8 8 8-8"/></svg></div>
-        <div>
-          <h4>Sequences that get replies</h4>
-          <p>Messaging written for how staffing buyers actually make decisions, tested and refined against real reply data.</p>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg></div>
-        <div>
-          <h4>Deliverability that holds up</h4>
-          <p>Inbox warmup, sending infrastructure, and volume paced to protect your domain's reputation long-term.</p>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
-        <div>
-          <h4>Conversations, handed to you</h4>
-          <p>You get warm replies and booked calls — we handle everything upstream of that first conversation.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== OFF-MARKET SOURCING ===================== -->
-<section class="service alt" id="off-market-sourcing">
-  <svg class="stream-bg" viewBox="0 0 1200 700" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-20,100 C 150,130 220,75 350,105 C 480,133 550,80 680,108 C 810,134 880,82 1010,108 C 1100,124 1160,110 1230,116" stroke="#3E442B" stroke-width="2" opacity="0.09"/>
-    <path d="M-20,615 C 160,585 240,635 380,608 C 520,582 590,628 730,602 C 860,578 930,622 1060,600 C 1130,588 1180,600 1230,594" stroke="#6894A1" stroke-width="2" opacity="0.1"/>
-  </svg>
-  <div class="wrap service-grid">
-    <div>
-      <div class="service-label">Off-market sourcing</div>
-      <h2>Development sites across the U.S., before they're listed</h2>
-      <p class="lede">We do the legwork of finding, vetting, and approaching landowners — bringing builders and developers deals that never touch the open market.</p>
-    </div>
-    <div class="feature-list">
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
-        <div>
-          <h4>Site identification</h4>
-          <p>We map ownership, zoning, and parcel data across target markets to surface land that fits your build profile.</p>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-        <div>
-          <h4>Owner outreach &amp; vetting</h4>
-          <p>Direct contact with landowners, motivation and title checks, and early diligence before you're ever pitched a deal.</p>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></div>
-        <div>
-          <h4>Underwriting support</h4>
-          <p>Comparable data and site context packaged so you can evaluate a deal quickly — not chase down basics yourself.</p>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M3 16v5h5"/><path d="M21 16v5h-5"/></svg></div>
-        <div>
-          <h4>First look, not a bidding war</h4>
-          <p>Because these sites aren't publicly listed, you're negotiating directly instead of competing against other bidders.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== CONSULTATIONS ===================== -->
-<section class="consult" id="consultations">
-  <svg class="stream-bg" viewBox="0 0 1200 600" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-20,80 C 150,110 220,55 350,85 C 480,113 550,60 680,88 C 810,114 880,62 1010,88 C 1100,104 1160,90 1230,96" stroke="#A1B0AB" stroke-width="2" opacity="0.14"/>
-    <path d="M-20,540 C 160,510 240,560 380,533 C 520,507 590,553 730,527 C 860,503 930,547 1060,525 C 1130,513 1180,525 1230,519" stroke="#6894A1" stroke-width="2" opacity="0.14"/>
-  </svg>
-  <div style="position:relative; z-index:1;">
-  <div class="eyebrow">Consultations</div>
-  <h2>One conversation to find out which room you're in</h2>
-  <p>Every engagement starts the same way — a straight conversation about what you're trying to grow, and whether lead generation or off-market sourcing is the right fit.</p>
-  <a href="#contact" class="btn-primary">Book a consultation
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-  </a>
-  <div class="steps">
-    <div class="step">
-      <div class="step-num">FIRST</div>
-      <h4>We listen</h4>
-      <p>Tell us what's not working — thin pipeline, or deals you can't find.</p>
-    </div>
-    <div class="step">
-      <div class="step-num">SECOND</div>
-      <h4>We scope</h4>
-      <p>We map out what a realistic engagement looks like, in plain terms.</p>
-    </div>
-    <div class="step">
-      <div class="step-num">THIRD</div>
-      <h4>We start</h4>
-      <p>No lock-in pitch decks — just a clear first step and a timeline.</p>
-    </div>
-  </div>
-  </div>
-</section>
-
-<!-- ===================== WHO WE ARE ===================== -->
-<section class="who" id="who-we-are">
-  <svg class="stream-bg" viewBox="0 0 1200 700" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-20,95 C 150,125 220,68 350,98 C 480,127 550,72 680,102 C 810,130 880,75 1010,102 C 1100,120 1160,104 1230,110" stroke="#6894A1" stroke-width="2" opacity="0.1"/>
-    <path d="M-20,625 C 160,595 240,645 380,618 C 520,592 590,638 730,612 C 860,588 930,632 1060,610 C 1130,598 1180,610 1230,604" stroke="#6A7062" stroke-width="2" opacity="0.11"/>
-  </svg>
-  <div class="wrap who-grid">
-    <div>
-      <div class="eyebrow">Who we are</div>
-      <h2>One team, multiple ways of finding what's underneath</h2>
-      <p>Arrosho was built on a simple observation: whether you're a staffing agency short on pipeline or a builder short on land, the actual problem is the same — you need someone doing the finding and solving, not just the asking and theorizing.</p>
-      <p>Arrosho is built around the method, not the industry: trace the stream to its source, and bring back something worth building on.</p>
-    </div>
-    <div class="who-mark">
-      <div class="word"><svg class="brand-word" viewBox="-6.6 0 1874.1 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arrosho">
-
-  
-  <g transform="translate(-8,23) scale(0.9)">
-    <polygon points="222,70 278,70 391.5,430 315.5,430 250,155 184.5,430 108.5,430" fill="currentColor"></polygon>
-    <path d="M 54.62,362.98 C 60.20,357.39 66.74,335.87 88.09,329.47 C 109.43,323.07 155.75,336.56 182.67,324.57 C 209.59,312.59 222.68,269.54 249.60,257.56 C 276.52,245.57 321.69,256.48 344.19,252.66 C 368.00,248.60 381.50,219.00 392.00,204.50" fill="none" stroke="#3F9EAF" stroke-width="17.5" stroke-linecap="round"></path>
-    <path d="M 72.37,370.86 C 77.29,365.94 83.07,346.94 101.90,341.30 C 120.73,335.65 161.61,347.55 185.36,336.98 C 209.11,326.40 220.66,288.42 244.41,277.85 C 268.16,267.27 308.02,276.89 327.87,273.53 C 354.00,268.50 375.00,224.00 392.00,204.50" fill="none" stroke="#3F9EAF" stroke-width="13.75" stroke-linecap="round" opacity="0.75"></path>
-    <path d="M 89.12,378.75 C 93.39,374.48 98.39,358.02 114.71,353.12 C 131.03,348.23 166.46,358.55 187.04,349.38 C 207.63,340.22 217.64,307.30 238.22,298.13 C 258.81,288.97 293.35,297.31 310.55,294.39 C 340.00,289.00 368.00,238.00 392.00,204.50" fill="none" stroke="#3F9EAF" stroke-width="11.25" stroke-linecap="round" opacity="0.5"></path>
-  </g>
-
-  
-  <g transform="translate(392,0)">
-    <polygon fill="currentColor" points="0,90 47,90 47,238 65,410 0,410"></polygon>
-    <path fill="currentColor" d="M 47,90 L 138,90 Q 196,90 196,148 L 196,180 Q 196,238 138,238 L 47,238 L 47,192 L 124,192 Q 150,192 150,164 Q 150,136 124,136 L 47,136 Z"></path>
-    <path fill="currentColor" d="M 100,220 L 149,220 L 210,410 L 145,410 Z"></path>
-  </g>
-
-  
-  <g transform="translate(646,0)">
-    <polygon fill="currentColor" points="0,90 47,90 47,238 65,410 0,410"></polygon>
-    <path fill="currentColor" d="M 47,90 L 138,90 Q 196,90 196,148 L 196,180 Q 196,238 138,238 L 47,238 L 47,192 L 124,192 Q 150,192 150,164 Q 150,136 124,136 L 47,136 Z"></path>
-    <path fill="currentColor" d="M 100,220 L 149,220 L 210,410 L 145,410 Z"></path>
-  </g>
-
-  
-  <g transform="translate(900,0)">
-    <path fill="currentColor" fill-rule="evenodd" d="&#xA;      M 0,150 Q 0,86 64,86 L 136,86 Q 200,86 200,150 L 200,350 Q 200,414 136,414 L 64,414 Q 0,414 0,350 Z&#xA;      M 52,163 Q 52,127 79,127 L 121,127 Q 148,127 148,163 L 148,337 Q 148,373 121,373 L 79,373 Q 52,373 52,337 Z"></path>
-  </g>
-
-  
-  <g transform="translate(1146,0)">
-    <path fill="currentColor" d="&#xA;      M 190,163 L 143,163 Q 143,133 113,133 L 77,133 Q 47,133 47,163&#xA;      L 47,197 Q 47,227 77,227 L 143,227 Q 190,227 190,274 L 190,340&#xA;      Q 190,410 120,410 L 60,410 Q 0,410 0,350 L 0,320 L 47,320 L 47,347&#xA;      Q 47,367 77,367 L 120,367 Q 143,367 143,337 L 143,303&#xA;      Q 143,273 113,273 L 47,273 Q 0,273 0,226 L 0,160 Q 0,90 70,90&#xA;      L 130,90 Q 190,90 190,150 Z"></path>
-  </g>
-
-  
-  <g transform="translate(1380,0)">
-    <polygon fill="currentColor" points="0,90 47,90 65,410 0,410"></polygon>
-    <polygon fill="currentColor" points="135,90 200,90 200,410 153,410"></polygon>
-    <polygon fill="currentColor" points="52,226 145,226 148,274 55,274"></polygon>
-  </g>
-
-  
-  <g transform="translate(1627,0)">
-    <path fill="currentColor" fill-rule="evenodd" d="&#xA;      M 0,150 Q 0,86 64,86 L 136,86 Q 200,86 200,150 L 200,350 Q 200,414 136,414 L 64,414 Q 0,414 0,350 Z&#xA;      M 52,163 Q 52,127 79,127 L 121,127 Q 148,127 148,163 L 148,337 Q 148,373 121,373 L 79,373 Q 52,373 52,337 Z"></path>
-  </g>
-</svg></div>
-      <p>"Arrosho" takes its name from arroyo — a brook, a stream. Water that finds its own path below the surface, carving a route to opportunity that isn't sitting on the open market or the open inbox.</p>
-      <p>That's the throughline across everything we do, for every client, in every conversation.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== CONTACT ===================== -->
-<section class="contact" id="contact">
-  <svg class="stream-bg" viewBox="0 0 1200 700" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M-20,90 C 140,60 210,120 340,95 C 470,70 540,120 670,95 C 800,72 870,115 1000,95 C 1090,82 1160,92 1230,88" stroke="#E6E8E4" stroke-width="2" opacity="0.1"/>
-    <path d="M-20,620 C 160,590 240,640 380,613 C 520,587 590,633 730,607 C 860,583 930,627 1060,605 C 1130,593 1180,605 1230,599" stroke="#A1B0AB" stroke-width="2" opacity="0.12"/>
-  </svg>
-  <div class="wrap contact-grid">
-    <div>
-      <div class="eyebrow" style="color:var(--grey)">Contact</div>
-      <h2>Where's the leak and where are you trying to grow?</h2>
-      <p class="lede">Whether you're a recruitment agency looking for pipeline, or a builder looking for land — either way, this goes to the same place and we'll route it to the right stream.</p>
-      <div class="contact-info">
-        <div class="contact-row">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="m4 4 8 8 8-8"/></svg></div>
-          <span>ethan@arrosho.com</span>
-        </div>
-        <div class="contact-row">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
-          <span>(956) 379-7019</span>
-        </div>
-        <div class="contact-row">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#E6E8E4" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
-          <span>Serving clients across the U.S.</span>
-        </div>
-      </div>
-    </div>
-    <form id="contactForm" class="contact-form" onsubmit="handleContactSubmit(event);">
-      <label for="name">Name</label>
-      <input id="name" name="name" type="text" placeholder="Your name">
-      <label for="company">Company</label>
-      <input id="company" name="company" type="text" placeholder="Your company (optional)">
-      <label for="which">I'm looking for</label>
-      <select id="which" name="which">
-        <option>Lead generation (recruitment / staffing)</option>
-        <option>Off-market sourcing (builder / developer)</option>
-        <option>Other</option>
-        <option>Not sure yet</option>
-      </select>
-      <label for="message">Message</label>
-      <textarea id="message" name="message" placeholder="What's your leak and what are you trying to grow?"></textarea>
-      <button type="submit" class="btn-primary" style="width:100%; justify-content:center;">Send message</button>
-      <p id="form-status" role="status" aria-live="polite"></p>
-    </form>
-  </div>
-</section>
-
-<footer>
-  © <span id="year"></span> Arrosho. All rights reserved.
-  <div class="foot-links">
-    <a href="#top">Home</a>
-    <a href="/terms">Terms &amp; Conditions</a>
-  </div>
-</footer>
+<svg id="stream" aria-hidden="true"></svg>
+</main>
 
 <script>
-  document.getElementById('year').textContent = new Date().getFullYear();
-
-  function handleContactSubmit(event) {
-    event.preventDefault();
-
-    const form = document.getElementById('contactForm');
-    const name = form.querySelector('#name').value.trim();
-    const company = form.querySelector('#company').value.trim();
-    const which = form.querySelector('#which').value;
-    const message = form.querySelector('#message').value.trim();
-    const status = document.getElementById('form-status');
-
-    const subject = encodeURIComponent(`(ARROSHO FORM) I'm looking for: ${which}`);
-    const body = encodeURIComponent(
-      `Hi, I'm ${name}${company ? ` from ${company}` : ''}\n\n` +
-      `${message}`
-    );
-
-    window.location.href = `mailto:ethan@arrosho.com?subject=${subject}&body=${body}`;
-    status.textContent = 'Preparing your email…';
-    form.reset();
-  }
+{
+const $=i=>document.getElementById(i),flow=$('flow'),stream=$('stream');
+// The stream: three ribbons, same proportions as the ones crossing the A in the logo.
+// It is cut into short pieces so that only the pieces on screen are redrawn as the water moves.
+const STEP=8,PIECE=320,still=matchMedia('(prefers-reduced-motion:reduce)');
+let water=null;
+const draw=()=>{
+  const W=flow.clientWidth,H=flow.scrollHeight,small=W<=1000,at=e=>e.offsetTop;
+  const cx=small?27:W/2,amp=small?6:26,s=small?.55:1;
+  const hero=$('top'),y1=hero.offsetHeight+(small?-6:44),dr=$('depth').getBoundingClientRect(),fr=flow.getBoundingClientRect(),y0=dr.top-fr.top+dr.height*.74,hx=dr.left-fr.left+dr.width*.496;
+  const d0=at($('dry')),d1=at($('contact')),ease=t=>t*t*(3-2*t);
+  const X=y=>{if(y<y1){const t=(y-y0)/(y1-y0),u=Math.max(0,(t-.3)/.7);return hx+(cx-hx)*ease(u)+Math.sin(t*Math.PI*3)*(small?9:34)*Math.min(1,t*3)*(1-t)}
+    const k=y-y1;return cx+amp*(.75*Math.sin(k/150)+.25*Math.sin(k/67))};
+  const size=y=>{if(y<y1)return .12+.88*(y-y0)/(y1-y0);
+    if(y<d0)return 1;if(y<d1)return Math.max(0,1-(y-d0)/((d1-d0)*.42));return Math.min(1,(y-d1)/160)};
+  const mid=(i,y,t)=>{const f=size(y);return X(y)+f*s*((i-1)*17*(1+.18*Math.sin(y/90+i-t*.5))+4*Math.sin(y/58-t*1.7+i*.5))};
+  const ribbon=(i,a,b,t)=>{let L='',R=[];for(let y=a;;y=Math.min(b,y+STEP)){const c=mid(i,y,t),h=[10,8,6.5][i]*s*size(y)*.5*(1+.2*Math.sin(y/44-t*2.6+i*2));
+      L+=(L?'L':'M')+(c-h).toFixed(1)+' '+y.toFixed(1);R.push((c+h).toFixed(1)+' '+y.toFixed(1));if(y>=b)break}return L+'L'+R.reverse().join('L')+'Z'};
+  let bed='';for(let y=d0+(d1-d0)*.3;y<d1+20;y+=8)bed+=(bed?'L':'M')+X(y).toFixed(1)+' '+y.toFixed(0);
+  stream.setAttribute('viewBox',`0 0 ${W} ${H}`);stream.innerHTML=[1,.75,.5].map(o=>`<g fill="#3F9EAF" opacity="${o}"></g>`).join('')+
+    `<path fill="none" stroke="#6E4524" stroke-width="${3*s+1}" stroke-linecap="round" stroke-dasharray="2 13" d="${bed}"/><path fill="none" stroke="#D6F0F4" stroke-opacity=".7" stroke-width="${small?1.5:2.4}" stroke-linecap="round"/>`;
+  const pieces=[];for(let a=y0;a<H;a+=PIECE){const b=Math.min(H,a+PIECE+2);pieces.push({a,b,p:[0,1,2].map(i=>{const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',ribbon(i,a,b,0));stream.children[i].append(e);return e})})}
+  water={H,y0,pieces,ribbon,mid,size,glint:stream.lastChild};
+};
+const ripple=(now)=>{
+  if(!water)return;const t=now/1000,top=scrollY-flow.offsetTop,lo=top-160,hi=top+innerHeight+160;
+  for(const k of water.pieces)if(k.b>lo&&k.a<hi)k.p.forEach((e,i)=>e.setAttribute('d',water.ribbon(i,k.a,k.b,t)));
+  let d='';for(let i=0;i<3;i++){const gap=[210,270,330][i],go=t*[105,85,70][i]+i*97,len=[46,34,26][i];
+    for(let y=water.y0+((go%gap)+gap)%gap+Math.max(0,Math.floor((lo-water.y0)/gap))*gap;y<Math.min(hi,water.H-len);y+=gap){
+      if(water.size(y)<.45||water.size(y+len)<.45)continue;for(let q=0;q<=len;q+=8)d+=(q?'L':'M')+water.mid(i,y+q,t).toFixed(1)+' '+(y+q).toFixed(1)}}
+  water.glint.setAttribute('d',d)};
+let lastDraw=0;const flowing=now=>{if(!still.matches&&now-lastDraw>30){lastDraw=now;ripple(now)}requestAnimationFrame(flowing)};
+requestAnimationFrame(flowing);
+const ro=new ResizeObserver(draw);ro.observe(flow);draw();
+// Knock on the left wall and the loose rocks come down.
+const cliff=$('cliff'),rocks=$('rocks'),NS='http://www.w3.org/2000/svg',calm=matchMedia('(prefers-reduced-motion:reduce)');
+let loose=[],busy=0;const lip=()=>innerWidth<=760?7:13;
+const ledges=()=>{const o=rocks.getBoundingClientRect();return[...cliff.children].map(e=>{const q=e.getBoundingClientRect();return{y:q.top-o.top,x:q.right-o.left-lip()}})};
+const floor=x=>{const o=rocks.getBoundingClientRect(),q=document.querySelector('.ground').getBoundingClientRect();return q.top-o.top+q.height*.1};
+const stone=(x,y,size)=>{const e=document.createElementNS(NS,'path'),n=7,a0=Math.random()*6;let d='';
+  for(let i=0;i<n;i++){const a=a0+i/n*Math.PI*2,m=size*(.75+Math.random()*.35);d+=(i?'L':'M')+(Math.cos(a)*m).toFixed(1)+' '+(Math.sin(a)*m*.85).toFixed(1)}
+  e.setAttribute('d',d+'Z');e.setAttribute('fill',['#7FA3AE','#6E95A2','#8FB0BA'][Math.floor(Math.random()*3)]);rocks.append(e);
+  const k={e,x,y,s:size,vx:0,vy:0,a:0,va:0,rest:false};put(k);return k};
+const put=k=>k.e.setAttribute('transform',`translate(${k.x.toFixed(1)} ${k.y.toFixed(1)}) rotate(${k.a.toFixed(0)})`);
+// Each loose rock sits in the middle of the open part of its own ledge.
+const perch=()=>{const L=ledges(),small=innerWidth<=760;loose=[[0,13],[1,10],[2,12]].map(([i,q])=>{
+  const l=L[i],from=i?L[i-1].x+lip():l.x-(small?20:60),room=l.x-from,z=Math.min(small?q*.6:q,room*.42);return stone(from+room/2,l.y-z*.68,z)})};
+// Rocks roll in from off screen along the rim, drop off its edge, and bounce down the layers.
+const fall=()=>{
+  if(busy)return;busy=1;const L=ledges(),small=innerWidth<=760,z=small?.6:1,rim=L[0],mouth=cliff.offsetWidth;
+  const done=all=>setTimeout(()=>{all.forEach(k=>{k.e.style.transition='opacity .6s';k.e.style.opacity=0});setTimeout(()=>{all.forEach(k=>k.e.remove());perch();busy=0},650)},1200);
+  const all=loose;loose=[];const trip=small?.5:.95;
+  all.forEach((k,i)=>{k.wait=trip+.05+i*.16;k.vx=0});
+  for(let i=0;i<11;i++){const q=(5+Math.random()*9)*z,k=stone(-30-q,rim.y-q*.68,q);k.wait=i*.13;k.roll=1;k.vx=(rim.x+40)/trip*(.85+Math.random()*.3);all.push(k)}
+  all.forEach(k=>k.end=floor()+4+Math.random()*24);
+  if(calm.matches){all.forEach((k,i)=>{k.x=mouth-30-i*9*z;k.y=k.end-k.s*.7;put(k)});return done(all)}
+  let last=performance.now();const t0=last;
+  const step=now=>{const dt=Math.min(.03,(now-last)/1000);last=now;let live=0;
+    for(const k of all){if(k.rest)continue;live=1;if((k.wait-=dt)>0)continue;
+      if(k.roll){k.x+=k.vx*dt;k.a+=k.vx*dt/k.s*57;if(k.x>rim.x){k.roll=0;k.vx=80+Math.random()*90*z;k.vy=0}put(k);continue}
+      if(!k.vx)k.vx=70+Math.random()*50;
+      const was=k.y+k.s*.7;k.vy+=1500*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;k.a+=k.vx*dt/k.s*57;const foot=k.y+k.s*.7;
+      for(const l of L)if(k.vy>0&&was<=l.y+1&&foot>=l.y&&k.x<l.x){k.y=l.y-k.s*.7;k.vy*=-.32;k.vx=Math.max(k.vx,95*z)}
+      if(k.x>mouth-14*z-k.s)k.vx=Math.min(k.vx,0);
+      if(foot>=k.end){k.y=k.end-k.s*.7;k.vy*=-.28;k.vx*=.6;if(Math.abs(k.vy)<45)k.rest=1}
+      put(k)}
+    if(live&&now-t0<6000)requestAnimationFrame(step);else done(all)};
+  requestAnimationFrame(step)};
+cliff.addEventListener('click',fall);perch();
+let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide&&!busy){wide=innerWidth;loose.forEach(k=>k.e.remove());perch()}});
+// Every snowflake is random, so nobody gets the same one twice.
+const grow=()=>{
+  const r=(a,b)=>a+Math.random()*(b-a),len=r(82,94);let arm=`M0 0V${-len}`;
+  const n=4+Math.floor(r(0,4));
+  for(let i=1;i<=n;i++){const y=-len*(i/(n+.6)),b=r(9,34)*(1.15-Math.abs(i/n-.55)),a=r(.75,1.15),px=Math.sin(a)*b,py=-Math.cos(a)*b;
+    arm+=`M0 ${y}l${px} ${py}M0 ${y}l${-px} ${py}`;
+    if(b>17){const q=b*.35;arm+=`M${px*.55} ${y+py*.55}v${-q}M${-px*.55} ${y+py*.55}v${-q}`}}
+  const core=r(9,24),hex=Array.from({length:6},(_,k)=>[Math.sin(k*Math.PI/3)*core,-Math.cos(k*Math.PI/3)*core].map(v=>v.toFixed(1)).join(' ')).join('L');
+  $('snow').innerHTML=`<g fill="none" stroke="currentColor" stroke-width="${r(2.2,3.6).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"><path d="M${hex}Z"/>${[0,60,120,180,240,300].map(a=>`<path transform="rotate(${a})" d="${arm}"/>`).join('')}</g>`;
+};
+$('again').addEventListener('click',grow);grow();
+}
 </script>
 </body>
 </html>
