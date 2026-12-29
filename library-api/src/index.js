@@ -6,6 +6,7 @@
 //   DELETE /session   Bearer                       -> {ok}
 //
 // The password lives only in the LIBRARY_PASSWORD secret. Changing it signs every device out.
+// The vault sync on the mini PC uses its own key, the LIBRARY_SYNC_KEY secret, in place of a session token.
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -42,7 +43,10 @@ export class Library {
 
   async session(req) {
     const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get("authorization") || "");
-    if (!m || !this.env.LIBRARY_PASSWORD) return null;
+    if (!m) return null;
+    const syncKey = this.env.LIBRARY_SYNC_KEY || "";
+    if (/^[a-f0-9]{64}$/.test(syncKey) && sameHex(await sha(m[1]), await sha(syncKey))) return "sync";
+    if (!this.env.LIBRARY_PASSWORD) return null;
     const key = "sess:" + (await sha(m[1])), v = await this.s.get(key);
     return v && v.until > Date.now() && v.pw === (await sha("pw:" + this.env.LIBRARY_PASSWORD)) ? key : null;
   }
@@ -70,7 +74,7 @@ export class Library {
     const path = new URL(req.url).pathname;
     if (path === "/session") {
       if (req.method === "POST") return this.signIn(req);
-      if (req.method === "DELETE") { const k = await this.session(req); if (k) await this.s.delete(k); return json({ ok: true }); }
+      if (req.method === "DELETE") { const k = await this.session(req); if (k && k !== "sync") await this.s.delete(k); return json({ ok: true }); }
       return fail("Not found", 404);
     }
     if (req.method === "GET") {

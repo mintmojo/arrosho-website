@@ -1,4 +1,4 @@
-// Checks a local server. Run `npx wrangler dev --local --var LIBRARY_PASSWORD:local-test-value`, then `npm test`.
+// Checks a local server. Run `npx wrangler dev --local --var LIBRARY_PASSWORD:local-test-value --var LIBRARY_SYNC_KEY:<64 c's>`, then `npm test`.
 const B = process.argv[2] || "http://localhost:8787", PW = process.argv[3] || "local-test-value";
 if (!/localhost|127\.0\.0\.1/.test(B)) throw new Error("Local servers only: this test overwrites the library.");
 let bad = 0;
@@ -25,4 +25,7 @@ ok("signing out ends the session", (await call("PUT", "/library", { ...lib, rev:
 const many = await Promise.all(Array.from({ length: 25 }, () => call("POST", "/session", { password: "guess" })));
 ok("a burst of 25 guesses: only 8 get checked", many.filter((x) => x.s === 401).length === 8);
 ok("then even the right password waits", (await call("POST", "/session", { password: PW })).s === 429);
+const KEY = "c".repeat(64), now = (await call("GET", "/library")).j.rev;
+ok("sync key can save", (await call("PUT", "/library", { ...lib, rev: now }, KEY)).j.rev === now + 1);
+ok("sync key still works after a sign-out call", (await call("DELETE", "/session", null, KEY)).s === 200 && (await call("GET", "/library", null, KEY)).j.owner === true);
 process.exit(bad ? 1 : 0);
