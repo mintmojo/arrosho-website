@@ -28,4 +28,8 @@ ok("then even the right password waits", (await call("POST", "/session", { passw
 const KEY = "c".repeat(64), now = (await call("GET", "/library")).j.rev;
 ok("sync key can save", (await call("PUT", "/library", { ...lib, rev: now }, KEY)).j.rev === now + 1);
 ok("sync key still works after a sign-out call", (await call("DELETE", "/session", null, KEY)).s === 200 && (await call("GET", "/library", null, KEY)).j.owner === true);
+const n = { items: [{ lead: "Piano,", text: "by ear" }], reading: ["A book"], updated: "2026-12-29" };
+ok("now: refused without a key", (await call("PUT", "/now", n)).s === 401);
+ok("now: saves with the sync key", (await call("PUT", "/now", n, KEY)).s === 200 && (await call("GET", "/now")).j.items[0].lead === "Piano,");
+ok("now: bad data refused", (await call("PUT", "/now", { ...n, items: [] }, KEY)).s === 400 && (await call("PUT", "/now", { ...n, updated: "x" }, KEY)).s === 400);
 process.exit(bad ? 1 : 0);

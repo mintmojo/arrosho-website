@@ -108,7 +108,7 @@ section{padding:104px 40px 128px}
 <style>
 #can{background:#1F5463;color:#F1F4F0}
 #can h3{font-size:24px}#can .when{color:#BFD5DA;font-size:15px;margin-top:4px}
-.now{margin-top:18px;font-size:19px;line-height:1.45}.now li{padding:14px 0;border-bottom:1px solid #437886}.now b{font-weight:600}
+.now{margin-top:18px;font-size:19px;line-height:1.45}.now li{padding:14px 0;border-bottom:1px solid #437886}.now b{font-weight:600}.now i{font-style:italic}
 .can{margin-top:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
 .can dt{font:700 18px/1.3 Archivo,sans-serif}.can dd{margin-top:6px;font-size:16px}
 #can h3+.can{margin-top:22px}
@@ -117,8 +117,8 @@ section{padding:104px 40px 128px}
 <section id="can"><div class="row">
 <h2>What I can do</h2>
 <div>
-<h3>Learning and making right now</h3><p class="when">Updated December 28, 2026</p>
-<ul class="now">
+<h3>Learning and making right now</h3><p class="when" id="nowWhen">Updated December 28, 2026</p>
+<ul class="now" id="nowList">
 <li><b>Roblox games,</b> mine and helping + Studios with theirs</li>
 <li><b>Piano,</b> by ear, so I can write my own music</li>
 <li><b>Italian,</b> starting from Spanish, with my own app, Bedrock</li>
@@ -300,6 +300,22 @@ const grow=()=>{
 };
 $('again').addEventListener('click',grow);grow();
 }
+
+/* "Learning and making right now" comes from the vault note "Arrosho right now" (library-sync on the mini PC sends it). The list in the page is the backup. */
+(async()=>{
+  try{
+    const api=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':'https://library-api.arrosho.workers.dev';
+    const c=new AbortController();setTimeout(()=>c.abort(),6000);
+    const n=await(await fetch(api+'/now',{signal:c.signal})).json();if(!Array.isArray(n.items)||!n.items.length)return;
+    const el=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e};
+    const rows=n.items.map(x=>{const li=document.createElement('li');if(x.lead)li.append(el('b',x.lead),' ');li.append(x.text);return li});
+    if(n.reading&&n.reading.length){const li=document.createElement('li');li.append(el('b','Reading'),' ');
+      n.reading.forEach((t,k)=>{if(k)li.append(k<n.reading.length-1?', ':n.reading.length>2?', and ':' and ');li.append(el('i',t))});rows.push(li)}
+    const [y,m,d]=n.updated.split('-').map(Number);
+    document.getElementById('nowList').replaceChildren(...rows);
+    document.getElementById('nowWhen').textContent='Updated '+new Date(y,m-1,d).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

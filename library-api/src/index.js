@@ -2,6 +2,8 @@
 //
 //   GET    /library                                -> {books, basket, rev, owner}   anyone; books is null until the first save
 //   PUT    /library   Bearer, {books, basket, rev} -> {rev}                         409 if someone saved since `rev`
+//   GET    /now                                    -> {items, reading, updated}   the homepage's "right now" list; items is null until the first save
+//   PUT    /now       Bearer, {items, reading, updated} -> {ok}
 //   POST   /session   {password}                   -> {token}                       signs in for 180 days
 //   DELETE /session   Bearer                       -> {ok}
 //
@@ -33,7 +35,7 @@ export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const path = new URL(req.url).pathname;
-    if (path !== "/library" && path !== "/session") return fail("Not found", 404);
+    if (!["/library", "/session", "/now"].includes(path)) return fail("Not found", 404);
     return env.LIBRARY.get(env.LIBRARY.idFromName("main")).fetch(req);
   },
 };
@@ -76,6 +78,16 @@ export class Library {
       if (req.method === "POST") return this.signIn(req);
       if (req.method === "DELETE") { const k = await this.session(req); if (k && k !== "sync") await this.s.delete(k); return json({ ok: true }); }
       return fail("Not found", 404);
+    }
+    if (path === "/now") {
+      if (req.method === "GET") return json((await this.s.get("now")) || { items: null });
+      if (req.method !== "PUT") return fail("Not found", 404);
+      if (!(await this.session(req))) return fail("Sign in again.", 401);
+      const n = await req.json().catch(() => null), str = (x, max) => typeof x === "string" && x.length <= max;
+      if (!n || !Array.isArray(n.items) || !n.items.length || n.items.length > 12 || !n.items.every((i) => i && str(i.lead, 80) && str(i.text, 240) && (i.lead || i.text)) ||
+        !Array.isArray(n.reading) || n.reading.length > 5 || !n.reading.every((r) => str(r, 200)) || !/^\d{4}-\d\d-\d\d$/.test(n.updated)) return fail("Bad request");
+      await this.s.put("now", { items: n.items.map(({ lead, text }) => ({ lead, text })), reading: n.reading, updated: n.updated });
+      return json({ ok: true });
     }
     if (req.method === "GET") {
       const cur = (await this.s.get("library")) || { rev: 0, books: null, basket: null };
