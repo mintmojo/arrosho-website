@@ -587,6 +587,7 @@ canvas.th.pic{width:44px;height:44px;border-radius:8px;box-shadow:none}
 .coverCard:not(.open) .mini{width:72px;height:72px}
 .coverCard:not(.open) .mini canvas{height:58px}
 /* visitors can look but not edit */
+.flat{position:absolute;inset:0;overflow:auto;padding:24px clamp(16px,5vw,64px) 60px;font:400 16px/1.5 Inter,sans-serif;background:inherit}.flat p{color:var(--mute);max-width:60ch}.flat h2{font-size:22px;margin:28px 0 8px}.flat ul{list-style:none;margin:0;padding:0;columns:3 280px;column-gap:40px}.flat li{break-inside:avoid;padding:7px 0}.flat li span{display:block;font-size:14px;color:var(--mute)}
 #addBtn,#cEdit,#bForm,#bList .got,#bList .ci,#formM{display:none!important}.stars button{cursor:default!important}
 .home{font-size:14px;color:var(--mute);text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;margin-right:6px}@media(max-width:380px){.home{display:none}}
 #toast{background:var(--char);color:var(--ivory)}#toast button{background:var(--ivory);color:var(--char)}
@@ -1053,7 +1054,14 @@ function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');
 
 /* ---------- scene ---------- */
 const stage=$('#stage');
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){   // no 3D here: show the shelf as a plain list
+  const box=document.createElement('div');box.className='flat';const mk=(t,x)=>{const n=document.createElement(t);n.textContent=x;return n};
+  box.append(mk('p','This browser can’t show the 3D shelf, so here are the books as a list.'));
+  const all=VAULT(),sec=(name,xs)=>{if(!xs.length)return;const ul=document.createElement('ul');xs.forEach(b=>{const li=mk('li',b.title);if(b.author)li.append(mk('span',b.author));ul.append(li)});box.append(mk('h2',name),ul)};
+  sec('Reading',all.filter(b=>b.status==='reading'));sec('Up next',all.filter(b=>b.up));
+  [...new Set(all.map(b=>b.shelf))].sort().forEach(c=>sec(c,all.filter(b=>b.shelf===c&&b.status!=='reading'&&!b.up)));
+  $('#loading').hidden=true;document.querySelector('.menuW').hidden=true;stage.append(box);throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
