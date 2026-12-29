@@ -60,7 +60,7 @@ button,select,textarea,input{font:inherit;color:inherit}
     <a class="home" href="/">arrosho.com</a>
     <select id="sort" hidden aria-hidden="true" tabindex="-1">
       <option value="status">By section</option><option value="list">In the order added</option><option value="rating">Highest rated</option>
-      <option value="colour">By spine colour</option><option value="author">By author</option><option value="series">By cover design</option><option value="readonly">Read books only</option>
+      <option value="colour">By spine color</option><option value="author">By author</option><option value="series">By cover design</option><option value="readonly">Read books only</option>
     </select>
     <div class="menuW">
       <button class="ib" id="sortBtn" aria-label="Arrange the shelf" title="Arrange the shelf" aria-haspopup="true" aria-expanded="false" aria-controls="sortMenu">
@@ -98,6 +98,7 @@ button,select,textarea,input{font:inherit;color:inherit}
   <div id="loading">Binding your books…</div>
   <div id="empty" hidden>No books yet.</div>
   <div id="plates"></div>
+  <div id="sync" role="status" hidden><span id="syMsg"></span><button type="button" id="syBtn" hidden></button></div>
   <div id="tip"></div>
 
 <style>
@@ -237,12 +238,16 @@ button,select,textarea,input{font:inherit;color:inherit}
           <div><label for="fAuthor">Author</label><input id="fAuthor" autocomplete="off"></div>
           <div><label for="fPages">Pages</label><input id="fPages" inputmode="numeric" autocomplete="off"></div>
         </div>
+        <div class="sf">
+          <div><label for="fShelf">Shelf</label><input id="fShelf" list="fShelves" autocomplete="off" maxlength="80"><datalist id="fShelves"></datalist></div>
+          <div><label for="fFmt">Format</label><select id="fFmt"><option value="">Not given</option><option value="physical">Physical</option><option value="digital">Digital</option><option value="both">Physical + digital</option></select></div>
+        </div>
         <div class="coverCard" id="coverCard">
           <span class="mini"><canvas id="fMini" aria-hidden="true"></canvas></span>
           <div class="ccR">
             <div class="ccHead">
               <span class="cr"><span class="lab">Cover</span><b id="fCoverSum">Suggested</b></span>
-              <button type="button" class="cta" id="fCoverBtn" aria-expanded="false" aria-controls="fDesign"><span id="fCoverCta">Customise</span></button>
+              <button type="button" class="cta" id="fCoverBtn" aria-expanded="false" aria-controls="fDesign"><span id="fCoverCta">Customize</span></button>
               <span class="htool"><button type="button" class="btn ghost" id="fShuffle">Surprise me</button><button type="button" class="btn" id="fDone">Done</button></span>
             </div>
             <div class="dwrap" id="fDesign" inert><div class="dclip"><div class="opts">
@@ -282,6 +287,19 @@ button,select,textarea,input{font:inherit;color:inherit}
 #toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast button{min-height:36px;border-radius:999px;border:0;padding:0 14px;background:#fbf6ea;color:#1d1b19;font-weight:600;cursor:pointer}
 </style>
+<div class="modal" id="signM" hidden>
+  <form class="sheet" id="signF" aria-labelledby="sHead">
+    <button type="button" class="xb" data-close aria-label="Close">×</button>
+    <div class="fmain">
+      <h2 id="sHead">Edit my library</h2>
+      <p>Only Ethan can change these shelves.</p>
+      <input type="text" name="username" autocomplete="username" value="my-library" hidden>
+      <div><label for="sPw">Password</label><input id="sPw" type="password" autocomplete="current-password" required></div>
+      <p id="sErr" role="alert" hidden></p>
+      <div class="mf"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn" id="sGo">Sign in</button></div>
+    </div>
+  </form>
+</div>
 <div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 
 <style>
@@ -586,9 +604,16 @@ canvas.th.pic{width:44px;height:44px;border-radius:8px;box-shadow:none}
 .sheet .seg label:has(input:checked){color:var(--char)!important}
 .coverCard:not(.open) .mini{width:72px;height:72px}
 .coverCard:not(.open) .mini canvas{height:58px}
-/* visitors can look but not edit */
+/* visitors can look; signed in, the owner can edit */
+#sync{position:absolute;z-index:3;left:16px;top:12px;display:flex;align-items:center;gap:10px;font:500 13px Inter,sans-serif;color:var(--mute)}
+#sync button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13px Inter,sans-serif;cursor:pointer}
+#sync.bad{color:light-dark(#8b2c1b,#f0a08f)}
+#signF{width:min(400px,100%)}#signF .fmain{width:100%}#signF p{margin:0;font-size:14px;color:#55553f}#signF #sErr{color:#8b2c1b;font-weight:500}
+.sheet select{width:100%;min-height:44px;border:0;border-bottom:1px solid rgba(30,30,28,.3);border-radius:0;background:transparent;color:var(--char);font:400 16px Inter,sans-serif}
+.sf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:480px){.owner .home{display:none}}
 .flat{position:absolute;inset:0;overflow:auto;padding:24px clamp(16px,5vw,64px) 60px;font:400 16px/1.5 Inter,sans-serif;background:inherit}.flat p{color:var(--mute);max-width:60ch}.flat h2{font-size:22px;margin:28px 0 8px}.flat ul{list-style:none;margin:0;padding:0;columns:3 280px;column-gap:40px}.flat li{break-inside:avoid;padding:7px 0}.flat li span{display:block;font-size:14px;color:var(--mute)}
-#addBtn,#cEdit,#bForm,#bList .got,#bList .ci,#formM{display:none!important}.stars button{cursor:default!important}
+body:not(.owner) :is(#addBtn,#cEdit,#bForm,#bList .got,#bList .ci,#formM){display:none!important}body:not(.owner) .stars button{cursor:default!important}
 .home{font-size:14px;color:var(--mute);text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;margin-right:6px}@media(max-width:380px){.home{display:none}}
 #toast{background:var(--char);color:var(--ivory)}#toast button{background:var(--ivory);color:var(--char)}
 </style>
@@ -702,9 +727,20 @@ Illness as Metaphor and AIDS and Its Metaphors|Susan Sontag||want|0|digital|Heal
 The Shape of Time|George Kubler||want|0|digital|Learning & Ideas`;
 const UP_NEXT=new Set(['Following Christ',"King Benjamin's Speech",'My Name Is Asher Lev','Tasty. Healthy. Cheap']);
 const VAULT=()=>VAULT_LIB.split('\n').map(l=>l.split('|')).map(p=>({title:p[0],author:p[1],pages:+p[2]||null,status:p[3],rating:+p[4]||0,review:'',fmt:p[5],shelf:p[6],up:UP_NEXT.has(p[0])}));
-const KEY='my-library-v4',V2='bookshelf-v2',OLD='bookshelf-list-v1';
+/* The books are kept by library-api (Cloudflare). VAULT_LIB above is the starting list, and the backup if that server can't be reached. */
+const API=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:8787':'https://library-api.arrosho.workers.dev';
+const TKEY='my-library-session';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let token=store.get(TKEY)||'',owner=false,cloud=null,rev=0;
+async function api(path,opt={},ms=15000){
+  const h={};if(opt.body)h['content-type']='application/json';if(token)h.authorization='Bearer '+token;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(API+path,{...opt,headers:h,signal:c.signal}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Something went wrong. Try again.'),{status:r.status});return j}
+  finally{clearTimeout(t)}
+}
+const pull=ms=>api('/library',{},ms).then(d=>{cloud=d;rev=d.rev;return d});
+const ready=pull(4000).catch(()=>null);
 if(!window.THREE){$('#loading').textContent='The 3D library could not load. Check your connection and reload.';throw 0}
 const STATUS={want:'To read',reading:'Reading now',read:'Read'};
 const chipCls=b=>b.status==='reading'?' now':b.status==='read'?' rd':b.up?'':' tr';
@@ -1058,10 +1094,10 @@ let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){   // no 3D here: show the shelf as a plain list
   const box=document.createElement('div');box.className='flat';const mk=(t,x)=>{const n=document.createElement(t);n.textContent=x;return n};
   box.append(mk('p','This browser can’t show the 3D shelf, so here are the books as a list.'));
-  const all=VAULT(),sec=(name,xs)=>{if(!xs.length)return;const ul=document.createElement('ul');xs.forEach(b=>{const li=mk('li',b.title);if(b.author)li.append(mk('span',b.author));ul.append(li)});box.append(mk('h2',name),ul)};
+  ready.then(()=>{const all=cloud&&cloud.books?cloud.books.map(clean):VAULT().map(clean),sec=(name,xs)=>{if(!xs.length)return;const ul=document.createElement('ul');xs.forEach(b=>{const li=mk('li',b.title);if(b.author)li.append(mk('span',b.author));ul.append(li)});box.append(mk('h2',name),ul)};
   sec('Reading',all.filter(b=>b.status==='reading'));sec('Up next',all.filter(b=>b.up));
-  [...new Set(all.map(b=>b.shelf))].sort().forEach(c=>sec(c,all.filter(b=>b.shelf===c&&b.status!=='reading'&&!b.up)));
-  $('#loading').hidden=true;document.querySelector('.menuW').hidden=true;stage.append(box);throw e}
+  [...new Set(all.map(b=>b.shelf||'Unsorted'))].sort().forEach(c=>sec(c,all.filter(b=>(b.shelf||'Unsorted')===c&&b.status!=='reading'&&!b.up)));
+  $('#loading').hidden=true;stage.append(box)});document.querySelector('.menuW').hidden=true;throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1332,10 +1368,36 @@ stage.addEventListener('wheel',e=>{
 let rt=0;const ro=new ResizeObserver(()=>{fit();clearTimeout(rt);rt=setTimeout(()=>{const a=stage.clientWidth/stage.clientHeight;if(view&&Math.abs(a-lastAsp)/lastAsp>.15){const i=selIdx();build();if(i!=null)open(byIdx(i))}},250)});ro.observe(stage);
 
 /* ---------- saving ---------- */
-function save(){}
-const BKEY='my-library-basket-v1';
+let dirty=false,saving=false,saveT=0;
+function sync(msg,bad,btn,act){const s=$('#sync'),b=$('#syBtn');s.hidden=!msg;s.classList.toggle('bad',!!bad);$('#syMsg').textContent=msg||'';b.hidden=!btn;b.textContent=btn||'';b.onclick=act||null}
+function save(){if(!owner)return;dirty=true;sync('Saving…');clearTimeout(saveT);saveT=setTimeout(push,500)}
+async function push(){
+  if(saving||!dirty)return;saving=true;dirty=false;
+  try{rev=(await api('/library',{method:'PUT',body:JSON.stringify({books,basket,rev})})).rev;saving=false;if(dirty)push();else sync('Editing. All changes saved')}
+  catch(e){saving=false;dirty=true;
+    if(e.status===401){sync('Not saved. You’ve been signed out.',1,'Sign in',askSign)}
+    else if(e.status===409)sync('Not saved. The library changed on another device.',1,'Reload',()=>{dirty=false;location.reload()});
+    else sync(e.status?'Not saved. '+e.message:'Not saved. Can’t reach the server.',1,'Try again',push)}
+}
+addEventListener('beforeunload',e=>{if(dirty||saving)e.preventDefault()});
+function setOwner(on){owner=on;document.body.classList.toggle('owner',on);if(on)sync('Editing. All changes saved');else sync('')}
+const START_BASKET=[{title:'Sunrise on the Reaping',author:'Suzanne Collins',note:'The Hunger Games'}];
+function fill(){books=cloud&&cloud.books?cloud.books.map(clean):VAULT().map(clean);basket=(cloud&&cloud.basket||START_BASKET).map(cleanB)}
+/* ---------- signing in ---------- */
+function askSign(){$('#sErr').hidden=true;$('#sPw').value='';show('#signM');setTimeout(()=>$('#sPw').focus(),30)}
+$('#signF').onsubmit=async e=>{e.preventDefault();const go=$('#sGo'),er=$('#sErr');if(go.disabled)return;go.disabled=true;go.textContent='Signing in…';er.hidden=true;
+  try{
+    token='';token=(await api('/session',{method:'POST',body:JSON.stringify({password:$('#sPw').value})})).token;store.set(TKEY,token);
+    if(dirty){setOwner(true);sync('Saving…');push()}                         // signed out mid-edit: keep those edits
+    else{await pull();fill();setOwner(true);close();build()}
+    $('#sPw').value='';hide('#signM');
+  }catch(x){er.textContent=x.status?x.message:'Can’t reach the library server. Try again in a minute.';er.hidden=false;$('#sPw').select()}
+  go.disabled=false;go.textContent='Sign in'};
+async function signOut(){if(dirty||saving){toast('Wait for your changes to save first');return}
+  try{await api('/session',{method:'DELETE'})}catch(e){}
+  token='';store.set(TKEY,'');close();setOwner(false);toast('Signed out')}
 const cleanB=b=>({title:String(b.title||'Untitled').slice(0,200),author:String(b.author||'').slice(0,200),note:String(b.note||'').slice(0,200),format:'physical'});
-function saveB(){}
+function saveB(){save()}
 function commit(reopen){save();build();if(reopen!=null)open(byIdx(reopen))}
 
 /* ---------- picking books on the shelf ---------- */
@@ -1374,7 +1436,7 @@ function stars(el,val,onPick){el.textContent='';for(let i=1;i<=7;i++){const b=do
 function open(m){
   if(!m)return;$('#bask').hidden=true;$('#info').hidden=true;selMesh=m;const i=m.userData.idx,b=books[i],s=spec(b);
   $('#cTitle').textContent=b.title;$('#cBy').textContent=b.author?'by '+b.author:'Author not given';
-  stars($('#cStars'),b.rating,()=>{});$('#cStars').querySelectorAll('button').forEach(k=>k.disabled=true);
+  stars($('#cStars'),b.rating,v=>{if(!owner)return;b.rating=v;commit(i)});if(!owner)$('#cStars').querySelectorAll('button').forEach(k=>k.disabled=true);
   const rv=$('#cRev');rv.textContent=b.review||'No review yet. Add one with Edit book.';rv.className='rev'+(b.review?'':' none');
   const ch=$('#cChip');ch.textContent=b.status==='want'&&b.up?'Up next':STATUS[b.status];ch.className='tc'+chipCls(b);
   const isRead=b.status==='read';$('#cStars').hidden=!isRead;rv.hidden=!isRead||!b.review;
@@ -1405,7 +1467,7 @@ function openBasket(){
     li.append(t,got,rm);ul.append(li)});
   $('#bask').hidden=false;
 }
-function reB(){saveB();save();build();openBasket()}
+function reB(){saveB();build();openBasket()}
 function buyB(i){const b=basket.splice(i,1)[0],nb=clean({title:b.title,author:b.author,status:'want'});books.push(nb);reB();
   toast(`“${b.title}” moved to your library`,()=>{const j=books.indexOf(nb);if(j>=0)books.splice(j,1);basket.splice(i,0,b);reB()})}
 function dropB(i){const b=basket.splice(i,1)[0];reB();toast(`Removed “${b.title}” from the basket`,()=>{basket.splice(i,0,b);reB()})}
@@ -1430,7 +1492,9 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('pointerdown',
 function openForm(i){
   editing=i==null?null:i;draft=clean(i==null?{status:'want'}:books[i]);
   $('#fHead').textContent=i==null?'Add a book':'Edit book';$('#fSave').textContent=i==null?'Add to shelf':'Save changes';$('#fDelete').hidden=i==null;
-  $('#fTitle').value=i==null?'':draft.title;$('#fAuthor').value=draft.author;$('#fPages').value=draft.pages||'';$('#fReview').value=draft.review;
+  $('#fTitle').value=i==null?'':draft.title;$('#fAuthor').value=draft.author;$('#fPages').value=draft.pages||'';$('#fReview').value=draft.review;$('#fShelf').value=draft.shelf;$('#fFmt').value=draft.fmt;
+  {const dl=$('#fShelves');dl.textContent='';[...new Set(books.map(b=>b.shelf).filter(Boolean))].sort().forEach(s=>{const o=document.createElement('option');o.value=s;dl.append(o)})}
+ 
   document.querySelectorAll('[name=st]').forEach(r=>r.checked=r.value===draft.status);$('#fUp').checked=!!draft.up;
   syncRated();drawStars();setDesign(false);drawCovers();show('#formM');setTimeout(()=>$('#fTitle').focus(),30);
 }
@@ -1453,7 +1517,7 @@ function drawDesigner(){
   const sw=p=>()=>{const e=document.createElement('span');e.className='th sw3';swatchOf(k,p).forEach(c=>{const q=document.createElement('i');q.style.background=c;e.append(q)});return e};
   const aa=f=>()=>{const e=document.createElement('span');e.className='th aa';e.textContent='Aa';e.style.font=f;return e};
   dd($('#ddStyle'),'Style',SERIES.map((n,i)=>({val:i,name:n,note:i===auto?'Suggested':'',thumb:spineThumb({...d,cover:i,col:-1})})),k,v=>{draft.cover=v;draft.col=-1});
-  swRow($('#ddCol'),'Colour',PALS[k].map((p,i)=>({val:i,name:'Colourway '+(i+1),cols:swatchOf(k,p)})),s.colIdx,v=>draft.col=v);
+  swRow($('#ddCol'),'Color',PALS[k].map((p,i)=>({val:i,name:'Color set '+(i+1),cols:swatchOf(k,p)})),s.colIdx,v=>draft.col=v);
   dd($('#ddFont'),'Title font',TFONTS.map(([n,f],i)=>({val:i,name:n,thumb:aa(f.replace('X','20px'))})),draft.font>=0?draft.font:fontIndex(nativeFont(s)),v=>draft.font=v);
   const em=USES_EMBLEM.includes(k),pi=USES_PICTURE.includes(k);$('#ddEmb').hidden=!em;$('#ddPic').hidden=!pi;
   if(em)dd($('#ddEmb'),'Emblem',[...['Moon','Mountains','Waves','Sprig','Sun','Diamond','Bird','Hourglass','Star','Heart','Key','Flame'].map((n,i)=>({val:i,name:n,thumb:()=>{const c=icon(22,22,x=>motif(x,i,11,11,9,'#1d1b19','#e6e5df'));const w=document.createElement('span');w.className='th thbox';w.append(c);return w}}))],s.motif,v=>{draft.motif=v;if(v>=0)draft.scn=-1});
@@ -1491,7 +1555,7 @@ function dd(host,label,items,cur,onPick){
 document.addEventListener('pointerdown',e=>{if(openDD&&!e.target.closest('.dd'))closeDD()});
 const drawCovers=drawDesigner;
 let settleT=0;function setDesign(open){const w=$('#fDesign');w.classList.toggle('open',open);w.classList.remove('settled');clearTimeout(settleT);if(open){w.removeAttribute('inert');settleT=setTimeout(()=>w.classList.add('settled'),420)}else{w.setAttribute('inert','');closeDD()}$('#coverCard').classList.toggle('open',open);
-  $('#form').classList.toggle('wide',open);$('#fCoverBtn').setAttribute('aria-expanded',open);$('#fCoverCta').textContent=open?'Done':'Customise'}
+  $('#form').classList.toggle('wide',open);$('#fCoverBtn').setAttribute('aria-expanded',open);$('#fCoverCta').textContent=open?'Done':'Customize'}
 $('#fDone').onclick=()=>{setDesign(false);$('#fCoverBtn').focus()};
 $('#fCoverBtn').onclick=()=>{const o=!$('#fDesign').classList.contains('open');setDesign(o);if(o&&matchMedia('(max-width: 940px)').matches)setTimeout(()=>$('#fDesign').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),120)};
 ['#fTitle','#fAuthor'].forEach(s=>$(s).addEventListener('input',()=>{clearTimeout(pv);pv=setTimeout(drawDesigner,300)}));
@@ -1500,18 +1564,19 @@ const fResetFn=()=>{Object.assign(draft,{v:0,cover:-1,col:-1,font:-1,motif:-1,sc
 $('#form').onsubmit=e=>{e.preventDefault();const title=$('#fTitle').value.trim();if(!title){$('#fTitle').focus();$('#fTitle').setAttribute('aria-invalid','true');return}
   $('#fTitle').removeAttribute('aria-invalid');
   const p=parseInt($('#fPages').value,10),st=document.querySelector('[name=st]:checked');
-  Object.assign(draft,{title,author:$('#fAuthor').value.trim(),pages:p>0?p:null,status:st?st.value:'want',up:$('#fUp').checked,review:$('#fReview').value.trim()});
+  Object.assign(draft,{title,author:$('#fAuthor').value.trim(),pages:p>0?p:null,status:st?st.value:'want',up:$('#fUp').checked,review:$('#fReview').value.trim(),shelf:$('#fShelf').value.trim(),fmt:$('#fFmt').value});
   let i=editing;if(i==null){books.push(clean(draft));i=books.length-1}else books[i]=clean(draft);
   $('#formM').hidden=true;commit(i);
 };
 $('#fDelete').onclick=()=>{if(editing==null)return;$('#formM').hidden=true;removeBook(editing)};
 
-$('#addBtn').onclick=()=>{close();openForm(null)};
+$('#addBtn').onclick=()=>{if(!owner)return;close();openForm(null)};
 /* ---------- arrange menu ---------- */
 const menu=$('#sortMenu'),sb=$('#sortBtn');
 function openMenu(){menu.textContent='';const h=document.createElement('div');h.className='mh';h.textContent='Arrange the shelf';menu.append(h);
   [...$('#sort').options].forEach(o=>{const b=document.createElement('button');b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',o.value===$('#sort').value);b.textContent=o.textContent;
     b.onclick=()=>{$('#sort').value=o.value;$('#sort').onchange();closeMenu(true)};menu.append(b)});
+  const ob=document.createElement('button');ob.setAttribute('role','menuitem');ob.className='own';ob.textContent=owner?'Sign out':'Owner sign in';ob.onclick=()=>{closeMenu();owner?signOut():askSign()};menu.append(ob);
   menu.hidden=false;sb.setAttribute('aria-expanded','true');(menu.querySelector('[aria-checked=true]')||menu.querySelector('button')).focus()}
 function closeMenu(refocus){menu.hidden=true;sb.setAttribute('aria-expanded','false');if(refocus)sb.focus()}
 sb.onclick=()=>menu.hidden?openMenu():closeMenu();
@@ -1520,7 +1585,7 @@ menu.addEventListener('keydown',e=>{const items=[...menu.querySelectorAll('butto
   if(e.key==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus()}});
 $('#sort').onchange=()=>{const i=selIdx();build();if(i!=null)open(byIdx(i))};
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(openDD)closeDD(true);else if(!$('#sortMenu').hidden)closeMenu(true);else if(!$('#formM').hidden)hide('#formM');else close()}
+  if(e.key==='Escape'){if(openDD)closeDD(true);else if(!$('#sortMenu').hidden)closeMenu(true);else if(!$('#signM').hidden)hide('#signM');else if(!$('#formM').hidden)hide('#formM');else close()}
   
 });
 
@@ -1539,9 +1604,12 @@ function tick(){
 }
 
 /* ---------- start ---------- */
-books=VAULT().map(clean);basket=[cleanB({title:'Sunrise on the Reaping',author:'Suzanne Collins',note:'The Hunger Games'})];
+fill();
 const fonts=['400 40px "Abril Fatface"','400 40px "Bebas Neue"','700 40px "Bodoni Moda"','italic 500 40px "Bodoni Moda"','600 40px Cinzel','400 40px "DM Serif Display"','italic 400 40px "Libre Baskerville"','600 40px "Space Grotesk"','700 40px "Space Grotesk"','italic 600 40px "Cormorant Garamond"','600 40px "Cormorant Garamond"','700 40px "Josefin Sans"','600 40px Oswald','500 40px Oswald','900 40px "Playfair Display"','500 20px Inter','600 20px Inter'];
-Promise.race([Promise.all(fonts.map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(()=>{$('#loading').hidden=true;save();build();tick()});
+Promise.race([Promise.all(fonts.map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(()=>ready).then(()=>{fill();setOwner(!!(cloud&&cloud.owner));if(token&&cloud&&!cloud.owner){token='';store.set(TKEY,'')}
+  $('#loading').hidden=true;build();tick();
+  if(token&&!cloud)sync('Can’t reach your saved library, so editing is off.',1,'Reload',()=>location.reload());
+  if(location.hash==='#edit'&&!owner)askSign()});
 }
 </script>
 </body>

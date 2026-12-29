@@ -13,3 +13,10 @@ prompts-api/.wrangler/
 DEPLOY-PROMPTS.bat
 deploy-prompts.ps1
 deploy-prompts-log.txt
+
+library-api/node_modules/
+library-api/.wrangler/
+library-api/.dev.vars
+DEPLOY-LIBRARY.bat
+deploy-library.ps1
+deploy-library-log.txt

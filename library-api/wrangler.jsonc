@@ -1,0 +1,10 @@
+{
+  "name": "library-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-01",
+  // One Durable Object holds the whole library. SQLite-backed = works on the free plan.
+  "durable_objects": { "bindings": [{ "name": "LIBRARY", "class_name": "Library" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Library"] }],
+  "observability": { "enabled": true }
+  // The password is a Cloudflare secret named LIBRARY_PASSWORD. It is never in this repo.
+}
