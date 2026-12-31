@@ -23,6 +23,10 @@ WebSocket:
 - Display:    `wss://<relay>/room/:code/ws?role=display&rt=<reconnectToken|empty>`
 - Controller: `wss://<relay>/room/:code/ws?role=controller&name=<urlenc>&rt=<reconnectToken|empty>`
 
+Bug reports (**v1.5**, not part of any room):
+- `POST /report` -> `201 {"ok":true}` — body `{from:'phone'|'tv', note, name, code, game, details}`, sent as plain text. The relay adds a snapshot of the room. `413` too big, `429` too many.
+- `GET /reports?after=<id>` -> `200 {reports, more}` — needs `Authorization: Bearer <REPORTS_KEY>`. Only the Mini PC has the key. The newest 300 are kept, for 30 days at most.
+
 All frames are JSON objects with a `t` (type) field. Unknown `t` MUST be ignored, not errored.
 
 ## 2. Server -> client

@@ -25,6 +25,7 @@ display.html      the shared screen (the "Display" role)
 controller.html   a player's phone (the "Controller" role)
 manifest.webmanifest, sw.js, icons/    PWA shell
 fonts/   Jest Fest Loud (titles, numbers, the word-logo) and Jest Fest Plain (everything else).
+         Jest Fest Fish is Fish and Slips' title font; Modak and Baloo 2 are Smart Mouth's.
          Both are drawn by code; the source and the .ttf files to install live in D:\Arrosho\Jest fest\fonts
 css/     tokens.css (Jest Fest's own colors and fonts), base.css, landing.css,
          display.css, controller.css, plus one file per game with its own look
@@ -34,6 +35,7 @@ js/      config.js  RELAY_URL — the one line to edit after deploying
          shell.js   view router; lazily imports games/<id>.js
          display.js Display bootstrap: room creation, code, QR, lobby, library
          controller.js  Controller bootstrap: join form, per-player views
+         report.js  "Report a bug": sends to the relay; the Mini PC collects them into D:\Arrosho\Jest fest\bug reports
          qr.js      dependency-free QR generator for the join link
 games/   kwiplash.js, fish-and-slips.js  — pure renderers, no game logic
 ```

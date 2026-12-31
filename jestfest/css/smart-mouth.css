@@ -7,7 +7,7 @@
 body[data-game="kwiplash"]{
   --sm-skin:#FF7A45; --sm-lip:#E0123F; --sm-ink:#3A0620; --sm-tongue:#FF6F9F;
   --sm-mint:#2BE3C0; --sm-tooth:#FFFBF0; --sm-gold:#FFC42E;
-  --sm-loud:'Modak','Baloo 2',system-ui,sans-serif;
+  --sm-loud:var(--mouth-loud);
   background:var(--sm-skin); color:var(--sm-ink);
 }
 .sm-tv,.sm-ph{font-family:'Baloo 2',system-ui,sans-serif; font-weight:700;}

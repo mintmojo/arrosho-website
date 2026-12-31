@@ -16,6 +16,7 @@ import {
 } from './net.js';
 import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } from './shell.js';
 import { openPicker, LOOKS } from './picker.js';
+import { openReport, logSocket, sendWaiting } from './report.js';
 
 const GAME_TITLES = { kwiplash: 'Smart Mouth', 'fish-and-slips': 'Fish and Slips' };
 const MAX_NAME = 24; // the server's limit
@@ -34,6 +35,7 @@ let me = null; // {id, name, brTotal} — filled in from `hello` + kept in sync 
 let endedReason = null;
 let lastControllerFrame = null;
 let picker = null; // the open "pick your cat" sheet, if any
+let reporting = false; // the "Report a bug" sheet is open
 
 // render() tears the whole tree down (clear(app)) and rebuilds it, which
 // destroys any focused <textarea> along with whatever the player had typed
@@ -95,10 +97,12 @@ function connect() {
   render({ force: true });
   const sock = new RoomSocket({ role: 'controller', code, name });
   socket = sock;
+  logSocket(sock);
   Object.keys(GAME_TITLES).forEach(preloadGame);
   socket.addEventListener('status', (e) => { connStatus = e.detail; render(); });
   socket.addEventListener('hello', (e) => {
     me = { id: e.detail.playerId, name: e.detail.name, brTotal: 0 };
+    sendWaiting();
     render();
   });
   socket.addEventListener('room', (e) => {
@@ -218,11 +222,29 @@ function shell(bodyNode) {
   return el('div', { class: 'jf-controller-shell' },
     el('header', { class: 'jf-controller-header' },
       logoChip(),
+      bugButton(),
       el('span', { class: 'jf-room-tag' }, code ? `Room ${code}` : '')
     ),
     el('div', { class: 'jf-controller-body' }, bodyNode),
     el('div', { class: 'jf-controller-footer' }, connBanner())
   );
+}
+
+/** On every screen, stuck ones included: that's when it's needed. */
+function bugButton() {
+  return el('button', { class: 'jf-bug', type: 'button', onClick: () => {
+    if (reporting) return;
+    closePicker();
+    reporting = true;
+    openReport({
+      say: showToast,
+      onClose: () => { reporting = false; },
+      getReport: () => ({
+        from: 'phone', name: me ? me.name : name, code: room.code || code, game: room.currentGame,
+        details: { playerId: me && me.id, connection: socket ? connStatus : 'not joined', roomState: room.state, endedReason, joinError, lastFrame: lastControllerFrame },
+      }),
+    });
+  } }, 'Report a bug');
 }
 
 function connBanner() {
@@ -270,7 +292,7 @@ function joinScreen() {
   updateJoinButton();
 
   return el('div', { class: 'jf-controller-shell' },
-    el('header', { class: 'jf-controller-header' }, logoChip()),
+    el('header', { class: 'jf-controller-header' }, logoChip(), bugButton()),
     el('div', { class: 'jf-controller-body' },
       el('div', { class: 'jf-join-form pp-card' },
         el('h1', { class: 'pp-title' }, 'Join the game'),

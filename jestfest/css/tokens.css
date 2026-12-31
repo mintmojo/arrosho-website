@@ -1,16 +1,29 @@
 /* Jest Fest: Propeller Party tokens.
    Jest Fest has its own look, separate from the rest of arrosho.com. The four
-   colors are the four panels of the hat. The two fonts are our own (fonts/).
-   Smart Mouth keeps its own colors in smart-mouth.css. */
+   colors are the four panels of the hat. Fonts are in fonts/: Loud and
+   Plain are Jest Fest's own, and every game has its own title font on top. */
 @font-face{font-family:'Jest Fest Loud'; src:url(../fonts/JestFestLoud.woff2) format('woff2'); font-weight:400 700; font-display:swap;}
 @font-face{font-family:'Jest Fest Plain'; src:url(../fonts/JestFestPlain-Medium.woff2) format('woff2'); font-weight:400 500; font-display:swap;}
 @font-face{font-family:'Jest Fest Plain'; src:url(../fonts/JestFestPlain-SemiBold.woff2) format('woff2'); font-weight:600; font-display:swap;}
 @font-face{font-family:'Jest Fest Plain'; src:url(../fonts/JestFestPlain-Bold.woff2) format('woff2'); font-weight:700 900; font-display:swap;}
+/* Fish and Slips: also ours. Strokes end in fish tails, and J, C and e are hooks. */
+@font-face{font-family:'Jest Fest Fish'; src:url(../fonts/JestFestFish.woff2) format('woff2'); font-weight:400 700; font-display:swap;}
+/* Smart Mouth: Modak, with Baloo 2 for the rest. Free fonts, licenses in fonts/. */
+@font-face{font-family:'Modak'; src:url(../fonts/Modak.woff2) format('woff2'); font-weight:400 700; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215;}
+@font-face{font-family:'Modak'; src:url(../fonts/Modak-ext.woff2) format('woff2'); font-weight:400 700; font-display:swap; unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF;}
+@font-face{font-family:'Baloo 2'; src:url(../fonts/Baloo2.woff2) format('woff2'); font-weight:400 800; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215;}
+@font-face{font-family:'Baloo 2'; src:url(../fonts/Baloo2-ext.woff2) format('woff2'); font-weight:400 800; font-display:swap; unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF;}
 :root{
   --red:#FF3B30; --yellow:#FFD02E; --blue:#1F4FE0; --green:#00A651;
   --ink:#141414; --paper:#FFFFFF; --tint:#F3F1EA; --quiet:#4C4C55; --alert:#C3140B;
   --loud:'Jest Fest Loud',ui-rounded,system-ui,sans-serif;
   --plain:'Jest Fest Plain',ui-rounded,system-ui,sans-serif;
+  --fish-loud:'Jest Fest Fish','Jest Fest Loud',ui-rounded,system-ui,sans-serif;
+  --mouth-loud:'Modak','Baloo 2',system-ui,sans-serif;
   --edge:6px;          /* black outline */
   --lift:8px;          /* solid black shadow under cards */
 }
+
+/* Inside a game, its lesson and its tile, titles use that game's font. */
+.fs-tv,.fs-ph,.tt[data-lesson="fish-and-slips"],[data-game="fish-and-slips"]{--loud:var(--fish-loud);}
+.tt[data-lesson="kwiplash"],[data-game="kwiplash"]{--loud:var(--mouth-loud);}

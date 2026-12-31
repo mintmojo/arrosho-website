@@ -130,3 +130,6 @@
 .tt-new{animation:tt-pop .45s cubic-bezier(.2,1.5,.5,1) var(--d) backwards;}
 .tt-note{display:inline-block; font-size:calc(var(--u)*2); font-weight:700; background:var(--yellow); border-radius:99px; padding:.12em .7em .2em; margin-top:.3em; white-space:nowrap;}
 
+
+/* Smart Mouth's title font has muddy digits, so its numbers use Baloo, like in the game. */
+.tt[data-lesson="kwiplash"] :is(.tt-num,.tt-points,.tt-medal b,.tt-count,.tt-ten,.tt-prize){font-family:'Baloo 2',system-ui,sans-serif; font-weight:800;}

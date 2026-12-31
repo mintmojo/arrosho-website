@@ -17,6 +17,7 @@ import { propHat, crowd, fish, bigMouth, logoChip } from './party.js';
 import { createRoom, RoomSocket, joinUrl, loadHostSeat, clearHostSeat } from './net.js';
 import { renderQR } from './qr.js';
 import { playLesson, hasLesson } from './tutorial.js';
+import { sendReport, REPORT_RESULT, logSocket } from './report.js';
 import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } from './shell.js';
 
 const GAME_LIBRARY = [
@@ -103,6 +104,7 @@ async function boot() {
   room = { ...room, code };
   const sock = new RoomSocket({ role: 'display', code, reconnectToken: seat ? seat.reconnectToken : '' });
   socket = sock;
+  logSocket(sock);
   socket.addEventListener('hello', () => { resumed = true; });
   socket.addEventListener('status', (e) => { if (sock !== socket) return; connStatus = e.detail; render(); });
   socket.addEventListener('room', (e) => {
@@ -310,7 +312,7 @@ function startSelected() {
 function gameCard(g) {
   const here = hereNow();
   return el('button', {
-    class: 'jf-game-card pp-card',
+    class: 'jf-game-card pp-card', dataset: { game: g.id },
     'aria-pressed': String(g.id === selectedGameId),
     onClick: () => { selectedGameId = g.id; render(); },
   },
@@ -404,7 +406,8 @@ function hostPanelOverlay() {
         dataset: { jfFocus: 'host-bug-note' },
       }),
       el('div', { class: 'jf-host-buttons' },
-        el('button', { class: 'jf-btn jf-btn-small jf-btn-primary', onClick: copyBugReport }, 'Copy bug report')),
+        el('button', { class: 'jf-btn jf-btn-small jf-btn-primary', onClick: sendBugReport }, 'Send'),
+        el('button', { class: 'jf-btn jf-btn-small', onClick: copyBugReport }, 'Copy it instead')),
       bugReportText
         ? el('div', {},
             el('p', {}, "Copying didn't work here. Select all the text below and copy it by hand."),
@@ -470,6 +473,19 @@ function scoreEditRow(name, currentValue, onSave, focusKey) {
       },
     }, 'Save')
   );
+}
+
+async function sendBugReport(e) {
+  const btn = e.currentTarget;
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Sending…';
+  const r = await sendReport({
+    from: 'tv', note: bugNote.trim(), code: room.code, game: room.currentGame,
+    details: { connection: connStatus, roomState: room.state, players: room.players, lastFrame: lastDisplayFrame },
+  });
+  if (r !== 'failed') bugNote = '';
+  showToast(REPORT_RESULT[r]);
+  render({ force: true });
 }
 
 async function copyBugReport() {

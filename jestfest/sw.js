@@ -11,7 +11,7 @@
 // Strategy is NETWORK-FIRST for everything, cache as fallback. Cache-first
 // would be actively harmful here: js/config.js holds RELAY_URL, and a stale
 // copy of it would point phones at a relay that no longer exists.
-const VERSION = 'arrosho-jestfest-v33';
+const VERSION = 'arrosho-jestfest-v46';
 const SHELL = VERSION + '-shell';
 
 // Must land or the app can't open at all.
@@ -28,13 +28,14 @@ const PRECACHE = [
 const PRECACHE_OPTIONAL = [
   'css/tokens.css', 'css/base.css', 'css/landing.css',
   'css/display.css', 'css/controller.css', 'css/smart-mouth.css', 'css/fish-and-slips.css', 'css/tutorial.css',
-  'js/config.js', 'js/el.js', 'js/party.js', 'js/tutorial.js', 'js/slips.js', 'js/cats.js', 'js/looks.js', 'js/mouths.js', 'js/picker.js', 'js/net.js', 'js/shell.js',
+  'js/config.js', 'js/el.js', 'js/party.js', 'js/tutorial.js', 'js/slips.js', 'js/cats.js', 'js/looks.js', 'js/mouths.js', 'js/picker.js', 'js/report.js', 'js/net.js', 'js/shell.js',
   'js/display.js', 'js/controller.js', 'js/qr.js',
   'games/kwiplash.js', 'games/fish-and-slips.js',
   'cats/fat-cat.svg', 'cats/cat-burglar.svg', 'cats/captain.svg', 'cats/pirate.svg',
   'cats/fry-cook.svg', 'cats/alley-cat.svg', 'cats/cool-cat.svg', 'cats/copycat.svg',
   'cats/scaredy-cat.svg', 'cats/soaked-cat.svg', 'cats/kitten.svg', 'cats/undercover-cat.svg',
   'fonts/JestFestLoud.woff2', 'fonts/JestFestPlain-Medium.woff2', 'fonts/JestFestPlain-SemiBold.woff2', 'fonts/JestFestPlain-Bold.woff2',
+  'fonts/JestFestFish.woff2', 'fonts/Modak.woff2', 'fonts/Modak-ext.woff2', 'fonts/Baloo2.woff2', 'fonts/Baloo2-ext.woff2',
   'icons/wordmark.svg', 'icons/logo.svg', 'icons/favicon.svg',
   'icons/icon-192.png', 'icons/icon-512.png',
   'icons/maskable-192.png', 'icons/maskable-512.png',

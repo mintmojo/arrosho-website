@@ -4,14 +4,18 @@
 //   POST /room                      -> 201 {"code":"K4M9"}
 //   GET  /room/:code/exists         -> 200 {"exists":true,"state":"lobby"} | 404
 //   GET  /room/:code/ws?role=...    -> WebSocket upgrade, forwarded to the room's DO
+//   POST /report                    -> 201, a bug report (src/reports.js)
+//   GET  /reports?after=<id>        -> the reports, only with REPORTS_KEY
 //
 // This file is intentionally thin: it only resolves a code to a Durable
 // Object and forwards. All room/game logic lives in src/room.js.
 
 import { idForCode, roomStatus, pickUnusedCode } from "./registry.js";
 import { isValidCodeShape } from "./codes.js";
+import { cleanReport, keyMatches, MAX_REPORT_BYTES } from "./reports.js";
 
 export { Room } from "./room.js";
+export { Reports } from "./reports.js";
 
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
@@ -26,6 +30,36 @@ function json(obj, status = 200) {
   });
 }
 
+/** Saves one report, along with what the room looked like at that moment. */
+async function takeReport(request, env) {
+  if (Number(request.headers.get("content-length")) > MAX_REPORT_BYTES) return json({ error: "too_big" }, 413);
+  const raw = await request.text();
+  if (raw.length > MAX_REPORT_BYTES) return json({ error: "too_big" }, 413);
+  const report = cleanReport(raw);
+  if (!report) return json({ error: "bad_report" }, 400);
+  if (report.code && isValidCodeShape(report.code)) {
+    try {
+      const r = await env.ROOM.get(idForCode(env, report.code)).fetch("https://internal/__snapshot");
+      if (r.ok) report.room = await r.json();
+    } catch { /* the report matters more than the snapshot */ }
+  }
+  const saved = await reportsStub(env).fetch("https://internal/", {
+    method: "POST",
+    headers: { "x-sender": request.headers.get("cf-connecting-ip") || "" },
+    body: JSON.stringify(report),
+  });
+  return json(await saved.json(), saved.status);
+}
+
+async function giveReports(request, env, url) {
+  const key = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+  if (!(await keyMatches(key, env.REPORTS_KEY))) return json({ error: "not_allowed" }, 401);
+  const r = await reportsStub(env).fetch("https://internal/?after=" + (Number(url.searchParams.get("after")) || 0));
+  return json(await r.json(), r.status);
+}
+
+const reportsStub = (env) => env.REPORTS.get(env.REPORTS.idFromName("all"));
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -34,6 +68,9 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
+
+    if (request.method === "POST" && pathname === "/report") return takeReport(request, env);
+    if (request.method === "GET" && pathname === "/reports") return giveReports(request, env, url);
 
     if (request.method === "POST" && pathname === "/room") {
       const code = await pickUnusedCode(env);

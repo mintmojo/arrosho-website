@@ -143,6 +143,9 @@ export class Room {
     if (url.pathname === "/__status" && request.method === "GET") {
       return this.handleStatus();
     }
+    if (url.pathname === "/__snapshot" && request.method === "GET") {
+      return this.handleSnapshot();
+    }
     if (url.pathname.endsWith("/ws")) {
       return this.handleWsUpgrade(request, url);
     }
@@ -183,6 +186,26 @@ export class Room {
     await this.ensureLoaded();
     if (!this.meta) return jsonResponse({ open: false, state: null });
     return jsonResponse({ open: this.meta.state !== "ended", state: this.meta.state });
+  }
+
+  /** Everything about this room for a bug report. Looks, never changes anything.
+   *  Goes only to the reports store: it can hold secret bids and answers. */
+  async handleSnapshot() {
+    await this.ensureLoaded();
+    if (!this.meta) return jsonResponse({ open: false });
+    let game = this._savedGameState && this._savedGameState.data;
+    try { if (this.game) game = this.game.serialize(); } catch { /* keep the saved copy */ }
+    const text = game ? JSON.stringify(game) : "";
+    return jsonResponse({
+      open: true,
+      state: this.meta.state,
+      currentGame: this.meta.currentGame,
+      tvConnected: this.displaySockets().length > 0,
+      players: this.players.map((p) => ({ ...publicPlayer(p), phonesConnected: this.socketsForPlayer(p.id).length })),
+      timers: this.timers,
+      now: this.now(),
+      game: this.meta.state === "in-game" ? (text.length > 100_000 ? "(too big to include)" : game) : null,
+    });
   }
 
   async handleWsUpgrade(request, url) {
