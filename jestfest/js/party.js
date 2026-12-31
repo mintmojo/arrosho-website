@@ -16,26 +16,29 @@ const circle = (cx, cy, r, fill, stroke, width) => svgEl('circle', { cx, cy, r, 
 // player characters
 // ---------------------------------------------------------------------
 
-// In an order where neighbors contrast: a hat is one color plus the next one along.
 const HATS = [R, Y, '#1F4FE0', '#FF8FCB', '#2FC46B', '#A45CF0', '#FF8A2A', '#4DB8FF'];
-const TRIM = [1, 2, 4, 3]; // for every 8 people, how far along the second color is
+// Four colors per seat, left to right. Seat 1 is the logo's hat. No two seats
+// share the same four, and colors that look alike never touch.
+const SEATS = ('2014 6732 4156 3241 1407 7023 0215 5640 3704 1370 5421 3102 1264 1045 4502 0134 '
+  + '2176 4673 0462 7641 3217 6542 4513 7150 6207 1765 4320 2346 5026 4371 7021 2651').split(' ');
 
 /** Everyone in the lobby is a propeller hat. 32 seats all come out different. */
 export function propHat(i) {
-  const main = HATS[i % HATS.length];
-  const trim = HATS[(i + TRIM[Math.floor(i / HATS.length) % TRIM.length]) % HATS.length];
+  const [c1, c2, c3, c4] = [...SEATS[i % SEATS.length]].map((n) => HATS[n]);
   const dome = 'M14 122 V104 C14 66 42 42 80 42 C118 42 146 66 146 104 V122 Z', stem = 'M74 42 V20 H86 V42 Z';
   const left = 'M78 16 C52 4 24 4 16 14 C24 26 52 26 78 19 Z', right = 'M82 16 C108 4 136 4 144 14 C136 26 108 26 82 19 Z';
   return svgEl('svg', { viewBox: '-2 -6 164 138', class: 'pp-hat', 'aria-hidden': 'true' },
     // White edge like a sticker, so a red hat still shows on a red stripe.
     path(dome, W, W, 19), path(stem, W, W, 15),
-    path(dome, main, K, 7),
-    path('M80 42 C58 52 50 84 49 122 H111 C110 84 102 52 80 42 Z', trim, K, 5),
-    path('M80 42 V122', 'none', K, 5),
+    path(dome, c1, K, 7),
+    path('M80 42 C58 52 50 84 49 122 H80 Z', c2, K, 5),
+    path('M80 42 C102 52 110 84 111 122 H80 Z', c3, K, 5),
+    path('M80 42 C118 42 146 66 146 104 V122 H111 C110 84 102 52 80 42 Z', c4, K, 5),
+    path(dome, 'none', K, 7),
     path(stem, K, K, 4),
     svgEl('g', { class: 'pp-prop' },
       path(`${left} ${right}`, W, W, 17),
-      path(left, trim, K, 6), path(right, main, K, 6), circle(80, 17, 7, K)));
+      path(left, c4, K, 6), path(right, c1, K, 6), circle(80, 17, 7, K)));
 }
 
 /** Seat number of a player, so their hat is the same on every screen. */
