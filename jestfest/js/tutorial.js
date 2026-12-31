@@ -102,7 +102,7 @@ const LESSONS = {
   'fish-and-slips': {
     title: 'Fish and Slips',
     who: (code, people, id) => { const me = catOf(code, people, id); return (opts) => boat(me, opts); },
-    host: () => fish('', GOLD, { hat: true }),
+    host: () => fish('', GOLD, { hat: true, right: true }), // facing what it's saying
     steps: [
       { say: 'Everyone starts with 10 fish. That’s your Haul.', ms: 5500,
         scene: (cast) => row(...cast.slice(0, 4).map((p, i) => person({ ...p, haul: 10 }, 0.3 + i * 0.35, el('div', { class: 'tt-ten' }, '10')))) },
@@ -160,16 +160,17 @@ export function playLesson(gameId, { getPlayers, code, last, onDone }) {
   const host = el('div', { class: 'tt-host', 'aria-hidden': 'true' }, lesson.host());
   const scene = el('div', { class: 'tt-scene', 'aria-hidden': 'true' });
   const dots = lesson.steps.map(() => el('i', {}));
-  const next = el('button', { class: 'jf-btn jf-btn-primary tt-go' });
-  const skip = el('button', { class: 'jf-btn', onClick: (e) => { e.stopPropagation(); finish(); } }, 'Skip');
-  const root = el('div', { class: 'tt', role: 'dialog', 'aria-label': `How to play ${lesson.title}`, tabindex: '-1', dataset: { lesson: gameId }, onClick: press },
+  const next = el('button', { class: 'jf-btn tt-go', onClick: press });
+  const skip = el('button', { class: 'jf-btn', onClick: finish }, 'Skip tutorial');
+  const root = el('div', { class: 'tt', role: 'dialog', 'aria-label': `How to play ${lesson.title}`, tabindex: '-1', dataset: { lesson: gameId } },
     el('div', { class: 'tt-inner' },
       el('div', { class: 'tt-top' }, host, say),
       scene,
       el('div', { class: 'tt-foot' }, el('div', { class: 'tt-dots', 'aria-hidden': 'true' }, dots), next, skip)));
 
-  // Nothing moves on by itself. Pressing anywhere works at any time, apart from
-  // the first moment, so a double click on Start doesn't eat the first step.
+  // Nothing moves on by itself, and only the button (or a key) moves it on: a
+  // stray click on the picture must not cost anyone a step. The first moment is
+  // ignored, so a double click doesn't eat the next one.
   function press() { if (performance.now() - shownAt > 500) go(step + 1); }
 
   function go(n) {

@@ -82,8 +82,9 @@ export function crowd(players, { chip, best, note, name, body: draw = propHat, c
 // ---------------------------------------------------------------------
 
 /** A fish with a number on its side. `hat` swaps the fin for a propeller hat;
- *  `sunk` turns it belly up, with the number still the right way round. */
-export function fish(value, fill = Y, { hat = false, sunk = false } = {}) {
+ *  `sunk` turns it belly up, with the number still the right way round.
+ *  `right` makes it face right instead of left. */
+export function fish(value, fill = Y, { hat = false, sunk = false, right = false } = {}) {
   const text = value == null ? '' : String(value);
   const t = svgEl('text', {
     x: '102', y: '66', 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: K,
@@ -100,7 +101,7 @@ export function fish(value, fill = Y, { hat = false, sunk = false } = {}) {
     path('M20 78 C28 80 34 78 38 74', 'none', K, 5),
   ];
   return svgEl('svg', { viewBox: hat ? '0 -34 220 160' : '0 0 220 126', class: 'pp-fish', 'aria-hidden': 'true' },
-    svgEl('g', sunk ? { transform: 'translate(0 126) scale(1 -1)' } : null, ...body.flat()),
+    svgEl('g', sunk ? { transform: 'translate(0 126) scale(1 -1)' } : right ? { transform: 'translate(220 0) scale(-1 1)' } : null, ...body.flat()),
     t);
 }
 

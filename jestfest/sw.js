@@ -11,7 +11,7 @@
 // Strategy is NETWORK-FIRST for everything, cache as fallback. Cache-first
 // would be actively harmful here: js/config.js holds RELAY_URL, and a stale
 // copy of it would point phones at a relay that no longer exists.
-const VERSION = 'arrosho-jestfest-v29';
+const VERSION = 'arrosho-jestfest-v31';
 const SHELL = VERSION + '-shell';
 
 // Must land or the app can't open at all.
@@ -34,7 +34,8 @@ const PRECACHE_OPTIONAL = [
   'cats/fat-cat.svg', 'cats/cat-burglar.svg', 'cats/captain.svg', 'cats/pirate.svg',
   'cats/fry-cook.svg', 'cats/alley-cat.svg', 'cats/cool-cat.svg', 'cats/copycat.svg',
   'cats/scaredy-cat.svg', 'cats/soaked-cat.svg', 'cats/kitten.svg', 'cats/undercover-cat.svg',
-  'icons/logo.svg', 'icons/favicon.svg',
+  'fonts/JestFestLoud.woff2', 'fonts/JestFestPlain-Medium.woff2', 'fonts/JestFestPlain-SemiBold.woff2', 'fonts/JestFestPlain-Bold.woff2',
+  'icons/wordmark.svg', 'icons/logo.svg', 'icons/favicon.svg',
   'icons/icon-192.png', 'icons/icon-512.png',
   'icons/maskable-192.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png'

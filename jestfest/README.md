@@ -24,6 +24,8 @@ index.html        landing: hero, Host Game, Enter Code, offline section
 display.html      the shared screen (the "Display" role)
 controller.html   a player's phone (the "Controller" role)
 manifest.webmanifest, sw.js, icons/    PWA shell
+fonts/   Jest Fest Loud (titles, numbers, the word-logo) and Jest Fest Plain (everything else).
+         Both are drawn by code; the source and the .ttf files to install live in D:\Arrosho\Jest fest\fonts
 css/     tokens.css (Jest Fest's own colors and fonts), base.css, landing.css,
          display.css, controller.css, plus one file per game with its own look
 js/      config.js  RELAY_URL — the one line to edit after deploying

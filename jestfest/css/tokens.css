@@ -1,12 +1,16 @@
 /* Jest Fest: Propeller Party tokens.
    Jest Fest has its own look, separate from the rest of arrosho.com. The four
-   colors are the four panels of the hat. Fonts load from each page's <head>.
+   colors are the four panels of the hat. The two fonts are our own (fonts/).
    Smart Mouth keeps its own colors in smart-mouth.css. */
+@font-face{font-family:'Jest Fest Loud'; src:url(../fonts/JestFestLoud.woff2) format('woff2'); font-weight:400 700; font-display:swap;}
+@font-face{font-family:'Jest Fest Plain'; src:url(../fonts/JestFestPlain-Medium.woff2) format('woff2'); font-weight:400 500; font-display:swap;}
+@font-face{font-family:'Jest Fest Plain'; src:url(../fonts/JestFestPlain-SemiBold.woff2) format('woff2'); font-weight:600; font-display:swap;}
+@font-face{font-family:'Jest Fest Plain'; src:url(../fonts/JestFestPlain-Bold.woff2) format('woff2'); font-weight:700 900; font-display:swap;}
 :root{
   --red:#FF3B30; --yellow:#FFD02E; --blue:#1F4FE0; --green:#00A651;
   --ink:#141414; --paper:#FFFFFF; --tint:#F3F1EA; --quiet:#4C4C55; --alert:#C3140B;
-  --loud:'Titan One','Fredoka',system-ui,sans-serif;
-  --plain:'Fredoka',system-ui,sans-serif;
+  --loud:'Jest Fest Loud',ui-rounded,system-ui,sans-serif;
+  --plain:'Jest Fest Plain',ui-rounded,system-ui,sans-serif;
   --edge:6px;          /* black outline */
   --lift:8px;          /* solid black shadow under cards */
 }

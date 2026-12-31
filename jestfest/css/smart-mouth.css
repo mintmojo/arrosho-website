@@ -34,8 +34,10 @@ body[data-game="kwiplash"]{
   /* Baloo, not the loud face: its digits have to read from the couch. */
   font-family:'Baloo 2',system-ui,sans-serif; font-weight:800; font-variant-numeric:tabular-nums; line-height:1; transform-origin:50% 0;
 }
-.sm-tooth[data-urgent="true"]{color:#B00D30; animation:sm-wobble .5s ease-in-out infinite alternate;}
-@keyframes sm-wobble{from{transform:rotate(-4deg);} to{transform:rotate(4deg);}}
+.sm-tooth[data-urgent="true"]{color:#B00D30; box-shadow:0 -14px 0 var(--sm-gold); animation:sm-wobble .28s ease-in-out infinite alternate;}
+/* A loose tooth: it has to stay inside the gaps beside it (0.7% of the mouth),
+   and the gold above it hides behind the lip so the gum never shows. */
+@keyframes sm-wobble{from{transform:rotate(calc(var(--wob, 1.6deg) * -1));} to{transform:rotate(var(--wob, 1.6deg)) translateY(4%);}}
 .sm-tongue{position:absolute; z-index:0; background:var(--sm-tongue); border-radius:50% 50% 0 0 / 80% 80% 0 0;}
 .sm-tongue::after{content:""; position:absolute; left:50%; top:22%; bottom:0; width:6px; margin-left:-3px; border-radius:6px; background:#D94A7E;}
 .sm-bubble{position:relative; z-index:2; background:#fff; color:var(--sm-ink); text-align:left; min-width:0; overflow-wrap:anywhere;}
@@ -115,7 +117,7 @@ body.jf-controller[data-game="kwiplash"] .pp-logo img{width:50px;}
 body.jf-controller[data-game="kwiplash"] .jf-controller-body > div{flex:1; display:flex; flex-direction:column;}
 .sm-ph{flex:1; display:flex; flex-direction:column; gap:10px;}
 .sm-ph .sm-top{text-align:center; padding:0 6px; font-size:17px;}
-.sm-ph .sm-tooth[data-countdown]{font-size:44px; padding-bottom:4px;}
+.sm-ph .sm-tooth[data-countdown]{--wob:1deg; font-size:44px; padding-bottom:4px;}
 .sm-ph .sm-prompt{font-size:31px; text-align:center; padding:0 4px;}
 .sm-ph .sm-prompt[data-len="long"]{font-size:26px;} .sm-ph .sm-prompt[data-len="huge"]{font-size:22px;}
 .sm-ph .sm-mouth{flex:1; border-width:14px; border-radius:46% / 84px; padding:98px 14px 84px; display:flex; flex-direction:column; gap:12px;}

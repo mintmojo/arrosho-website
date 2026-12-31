@@ -44,7 +44,8 @@ let room = { code: '', state: 'lobby', currentGame: null, players: [] };
 let connStatus = 'connecting';
 let endedReason = null;
 let relayError = null;
-let selectedGameId = null;
+// The home page's game tiles link here with the game already picked.
+let selectedGameId = GAME_LIBRARY.some((g) => g.id === new URLSearchParams(location.search).get('game')) ? new URLSearchParams(location.search).get('game') : null;
 let lesson = null; // the how-to-play overlay, while it's up
 let lastDisplayFrame = null;
 
@@ -285,23 +286,18 @@ function gamePicker() {
       game && hasLesson(game.id) ? el('button', { class: 'jf-btn', onClick: () => showLesson(game.id, 'Got it', closeLesson) }, 'How to play') : null));
 }
 
-// The first time a game is started in a night, the lesson plays first and then
-// goes straight into it. After that, Start just starts, and the lesson stays
-// available from "How to play".
-const TAUGHT_KEY = 'jestfest:taught';
-function taught() { try { return JSON.parse(sessionStorage.getItem(TAUGHT_KEY)) || []; } catch { return []; } }
-function setTaught(id) { try { sessionStorage.setItem(TAUGHT_KEY, JSON.stringify([...new Set([...taught(), id])])); } catch { /* private mode: it just plays again */ } }
-
+// The lesson plays every time a game starts, because there may be new people.
+// Skip goes straight into the game.
 function showLesson(gameId, last, onDone) {
   closeLesson();
-  lesson = playLesson(gameId, { getPlayers: () => room.players, code: room.code, last, onDone: () => { setTaught(gameId); onDone(); } });
+  lesson = playLesson(gameId, { getPlayers: () => room.players, code: room.code, last, onDone });
 }
 function closeLesson() { if (lesson) { const l = lesson; lesson = null; l.close(); } }
 
 function startSelected() {
   const id = selectedGameId;
   if (!socket || lesson) return;
-  if (!hasLesson(id) || taught().includes(id)) { socket.start(id); return; }
+  if (!hasLesson(id)) { socket.start(id); return; }
   showLesson(id, "Let's play", () => {
     socket.start(id);
     // Normally the room going in-game takes it down. If the start was refused
