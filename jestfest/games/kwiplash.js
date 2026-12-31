@@ -287,6 +287,27 @@ const drafts = new Map();
 // key: a half-typed answer must not turn up under a different prompt.
 const draftKey = (p) => `${p.promptId}|${p.text}`;
 
+/** The box on screen is the truth: autocorrect and dictation can change it
+ *  without firing an input event, which used to leave the draft empty. */
+function typed(key) {
+  const box = document.querySelector(`[data-jf-focus="${CSS.escape(`kwiplash-answer-${key}`)}"]`);
+  return ((box ? box.value : drafts.get(key)) || '').trim();
+}
+
+// Answers that were locked in but not yet confirmed by the server. They are
+// sent again until the server shows them as submitted, so a connection that
+// drops at the wrong moment can't lose one.
+const sending = new Map(); // draft key -> text
+const RESEND_MS = 2000;
+
+function sendAnswer(p, text, api) {
+  const key = draftKey(p);
+  if (sending.get(key) !== text || document.body.dataset.game !== 'kwiplash') return; // confirmed, or the round moved on
+  api.sendQuietly('submit', { promptId: p.promptId, text });
+  api.checkConnection();
+  setTimeout(() => sendAnswer(p, text, api), RESEND_MS);
+}
+
 /** When the clock hits zero, send whatever is typed but not locked in. */
 let autoSend = null;
 function armAutoSend(prompts, endsAt, api) {
@@ -295,7 +316,7 @@ function armAutoSend(prompts, endsAt, api) {
   if (!open.length || !endsAt) return;
   autoSend = setTimeout(() => {
     for (const p of open) {
-      const text = (drafts.get(draftKey(p)) || '').trim();
+      const text = typed(draftKey(p));
       if (text) api.sendQuietly('submit', { promptId: p.promptId, text });
     }
   }, Math.max(0, endsAt - api.now()));
@@ -303,7 +324,7 @@ function armAutoSend(prompts, endsAt, api) {
 
 function pruneDrafts(prompts) {
   const live = new Set(prompts.filter((p) => !p.submitted).map(draftKey));
-  for (const id of drafts.keys()) if (!live.has(id)) drafts.delete(id);
+  for (const m of [drafts, sending]) for (const id of m.keys()) if (!live.has(id)) m.delete(id);
 }
 
 function writingCard(p, api) {
@@ -315,23 +336,26 @@ function writingCard(p, api) {
   const key = draftKey(p);
   if (!drafts.has(key)) drafts.set(key, p.myAnswer || '');
   const submit = () => {
-    const trimmed = (drafts.get(key) || '').trim();
-    if (!trimmed) return;
-    // The draft is only dropped once the server confirms it (pruneDrafts), so a
-    // bad connection can't eat the answer.
-    api.send('submit', { promptId: p.promptId, text: trimmed });
+    const text = typed(key);
+    if (!text || sending.has(key)) return;
+    drafts.set(key, text);
+    sending.set(key, text);
+    box.readOnly = true; button.disabled = true; button.textContent = 'Sending…';
+    sendAnswer(p, text, api);
   };
-  return el('div', { class: 'sm-bubble' },
-    el('p', { class: 'sm-q' }, p.text),
-    el('textarea', {
+  const busy = sending.has(key);
+  const box = el('textarea', {
       class: 'sm-box', rows: '2', maxlength: '140', placeholder: 'Your funniest answer…', 'aria-label': p.text,
       value: drafts.get(key),
       // Lets the controller's captureFocus() put the cursor back in this exact
       // box, at the same caret position, if a rebuild is unavoidable.
       dataset: { jfFocus: `kwiplash-answer-${key}` },
       onInput: (e) => { drafts.set(key, e.target.value); },
-    }),
-    el('button', { class: 'sm-btn', type: 'button', onClick: submit }, 'Lock it in'));
+      onBlur: (e) => { drafts.set(key, e.target.value); },
+      readOnly: busy,
+    });
+  const button = el('button', { class: 'sm-btn', type: 'button', onClick: submit, disabled: busy }, busy ? 'Sending…' : 'Lock it in');
+  return el('div', { class: 'sm-bubble' }, el('p', { class: 'sm-q' }, p.text), box, button);
 }
 
 function controllerVoting(data, api) {
@@ -395,6 +419,9 @@ function controllerFinalReveal(data, api) {
       el('div', { class: 'sm-foot' }, medals(r), el('strong', {}, fmtPts(r.points))))));
 }
 
+// Any screen but writing means the writing is over: stop resending.
+const past = (draw) => (data, api) => { sending.clear(); return draw(data, api); };
+
 export default {
   id: 'kwiplash',
   title: 'Smart Mouth',
@@ -409,10 +436,10 @@ export default {
   },
   controller: {
     writing: controllerWriting,
-    voting: controllerVoting,
-    reveal: controllerReveal,
-    standings: controllerStandings,
-    'final-voting': controllerFinalVoting,
-    'final-reveal': controllerFinalReveal,
+    voting: past(controllerVoting),
+    reveal: past(controllerReveal),
+    standings: past(controllerStandings),
+    'final-voting': past(controllerFinalVoting),
+    'final-reveal': past(controllerFinalReveal),
   },
 };

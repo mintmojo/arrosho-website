@@ -117,12 +117,16 @@ function missingRendererNode(game, gameId, side, view) {
 export function makeApi(socket, getRoom, getMe, step) {
   // Taps made while reconnecting go nowhere, so say so instead of looking broken.
   const sent = (ok) => {
-    if (!ok) { showToast({ level: 'warn', text: 'Reconnecting. Try that again in a second.' }); socket.checkNow(); }
+    if (!ok) showToast({ level: 'warn', text: 'Reconnecting. Try that again in a second.' });
+    // A connection can be dead without the phone knowing. Every tap checks, so
+    // a lost one reconnects in seconds instead of at the next routine ping.
+    socket.checkNow();
     return ok;
   };
   return {
     send: (action, fields = {}) => sent(socket.action(action, fields)),
     sendQuietly: (action, fields = {}) => socket.action(action, fields),
+    checkConnection: () => socket.checkNow(),
     advance: () => sent(socket.advance(step)),
     now: serverNow,
     countdown: (node, endsAt) => startCountdown(node, endsAt),

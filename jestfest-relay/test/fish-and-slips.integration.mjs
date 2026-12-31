@@ -296,6 +296,22 @@ async function main() {
   // ======================================================================
   log("\n-- 3. Slip resolution --");
   {
+    // No Slip two rounds running (Ethan, 2026-12-30).
+    const { display, controllers } = await newGame(["Alice", "Bob", "Carol"]);
+    bid(controllers.Alice, 2, true); bid(controllers.Bob, 9, false);
+    let m = display.mark(); bid(controllers.Carol, 4, false);
+    await display.waitFor((f) => f.t === "display" && f.view === "revealed", { sinceMark: m });
+    m = display.mark(); const am = controllers.Alice.mark(); display.send({ t: "advance" });
+    const next = await display.waitFor((f) => f.t === "display" && f.view === "bidding", { sinceMark: m });
+    assert(next.data.watched.join() === "Alice", "the TV says who the Market is watching");
+    bid(controllers.Alice, 2, true);
+    await controllers.Alice.waitFor((f) => f.t === "toast" && /watching/.test(f.text), { sinceMark: am });
+    m = display.mark(); bid(controllers.Bob, 9, false);
+    const still = await display.waitFor((f) => f.t === "display" && f.view === "bidding" && f.data.submittedCount === 1, { sinceMark: m });
+    assert(still.data.waitingFor.some((p) => p.name === "Alice"), "a second Slip in a row is refused, and Alice can still cast");
+    display.send({ t: "endgame" });
+  }
+  {
     const { display, controllers } = await newGame(["Alice", "Bob", "Carol"]);
     bid(controllers.Alice, 2, true); // Slip, low number
     bid(controllers.Bob, 50, false);

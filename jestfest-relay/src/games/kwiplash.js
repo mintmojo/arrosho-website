@@ -127,6 +127,13 @@ const FINAL_VOTING_MS = 40_000;
 // waits this much longer than the clock on screen so those still count.
 const WRITING_LEEWAY_MS = 1_500;
 
+// How long a round waits for someone whose phone dropped (usually a locked
+// screen or a switched app) once everyone else is done. Without this, the last
+// connected player's answer ended the round on the spot and a phone that had
+// blinked for a second lost whatever it was still writing. The writing and
+// voting timers still cap the wait.
+const AWAY_HOLD_MS = 20_000;
+
 const NO_ANSWER_PLACEHOLDER = "(no answer)";
 const MAX_ANSWER_LEN = 140;
 
@@ -170,6 +177,7 @@ export default class Kwiplash {
     this.promptDeck = []; // shuffled, not-yet-used indices into PROMPTS
     this.writingEndsAt = null;
     this.votingEndsAt = null;
+    this.awaySince = {}; // playerId -> when their phone dropped
   }
 
   // -- lifecycle -----------------------------------------------------------
@@ -232,24 +240,53 @@ export default class Kwiplash {
   }
 
   onPlayerLeave(playerId) {
-    void playerId;
+    delete this.awaySince[playerId];
     // A player who has fully left (past the 180s reconnect grace) is
     // already gone from ctx.players by the time this fires. Re-run
     // whichever completion check applies to the current phase, in case
     // this departure was the last thing the round was waiting on --
     // otherwise a writing/voting phase would just stall until its timer,
     // which is correct-but-slow; resolving immediately here is snappier.
+    this.finishIfComplete();
+  }
+
+  finishIfComplete() {
     if (this.phase === "writing" && this.checkWritingComplete()) this.finishWriting();
     else if (this.phase === "voting" && this.checkVotingComplete()) this.finishVoting();
     else if (this.phase === "final-voting" && this.checkFinalVotingComplete()) this.finishFinalVoting();
   }
 
+  /** OPTIONAL hook (PROTOCOL.md §5 v1.3): this player's last socket dropped. */
+  onPlayerDisconnect(playerId) {
+    this.awaySince[playerId] = this.ctx.now();
+    this.armAwayTimer();
+  }
+
   onPlayerReconnect(player) {
+    delete this.awaySince[player.id];
     this.ctx.pushTo(player.id);
   }
 
+  armAwayTimer() {
+    const now = this.ctx.now();
+    const left = Object.values(this.awaySince).map((t) => t + AWAY_HOLD_MS - now).filter((ms) => ms > 0);
+    if (left.length) this.ctx.setTimer("away", Math.min(...left));
+  }
+
+  /** Who the current step waits for: everyone connected, plus anyone whose
+   *  phone dropped less than AWAY_HOLD_MS ago. */
+  waitingIds() {
+    const now = this.ctx.now();
+    return this.ctx.players
+      .filter((p) => p.connected || (p.id in this.awaySince && now < this.awaySince[p.id] + AWAY_HOLD_MS))
+      .map((p) => p.id);
+  }
+
   onTimer(name) {
-    if (name === "writing" && this.phase === "writing") {
+    if (name === "away") {
+      this.armAwayTimer();
+      this.finishIfComplete();
+    } else if (name === "writing" && this.phase === "writing") {
       this.finishWriting();
     } else if (name === "voting" && this.phase === "voting") {
       this.finishVoting();
@@ -372,14 +409,13 @@ export default class Kwiplash {
     if (this.checkWritingComplete()) this.finishWriting();
   }
 
-  /** True once every currently-CONNECTED author in the active writing set
-   *  has submitted. A seat that's disconnected (even mid-grace) never
-   *  blocks this -- Kwiplash.md hard requirement: a round must be able to
+  /** True once every author we are waiting for (see waitingIds) has
+   *  submitted. Someone who is really gone never blocks this -- Kwiplash.md hard requirement: a round must be able to
    *  complete without deadlocking on someone who left. Their prompt gets
    *  a placeholder answer at finishWriting() either way. */
   checkWritingComplete() {
     const set = this.stage === "final" ? [this.finalRound] : this.matchups;
-    const activeIds = new Set(this.ctx.players.filter((p) => p.connected).map((p) => p.id));
+    const activeIds = new Set(this.waitingIds());
     for (const m of set) {
       if (!m) continue;
       for (const pid of m.authors) {
@@ -442,7 +478,7 @@ export default class Kwiplash {
   checkVotingComplete() {
     const m = this.matchups[this.currentMatchupIndex];
     if (!m) return false;
-    const activeIds = this.ctx.players.filter((p) => p.connected).map((p) => p.id);
+    const activeIds = this.waitingIds();
     const eligible = activeIds.filter((id) => !m.authors.includes(id));
     if (eligible.length === 0) return true; // nobody currently CAN vote; don't stall on that
     return eligible.every((id) => m.votes[id] !== undefined);
@@ -514,7 +550,7 @@ export default class Kwiplash {
   checkFinalVotingComplete() {
     const fr = this.finalRound;
     if (!fr) return false;
-    const activeIds = this.ctx.players.filter((p) => p.connected).map((p) => p.id);
+    const activeIds = this.waitingIds();
     if (activeIds.length === 0) return true;
     // The phone sends a ballot on every tap, so "has a ballot" only means
     // "picked one medal". Wait until each person has used every medal they can
@@ -818,6 +854,7 @@ export default class Kwiplash {
       promptDeck: this.promptDeck,
       writingEndsAt: this.writingEndsAt,
       votingEndsAt: this.votingEndsAt,
+      awaySince: this.awaySince,
     };
   }
 
@@ -834,5 +871,6 @@ export default class Kwiplash {
     this.promptDeck = saved.promptDeck ?? [];
     this.writingEndsAt = saved.writingEndsAt ?? null;
     this.votingEndsAt = saved.votingEndsAt ?? null;
+    this.awaySince = saved.awaySince ?? {};
   }
 }

@@ -278,8 +278,14 @@ export class RoomSocket extends EventTarget {
   _ping(timeout = PONG_TIMEOUT_MS) {
     const ws = this.ws;
     this.send('ping', {});
+    // Checking again while already waiting must not push the deadline back, or
+    // a dead connection that keeps being checked is never noticed.
+    const due = Date.now() + timeout;
+    if (this._pongDue && this._pongDue <= due) return;
     clearTimeout(this._pongTimer);
+    this._pongDue = due;
     this._pongTimer = setTimeout(() => {
+      this._pongDue = 0;
       if (this.ws !== ws) return;
       this.ws = null; // stop listening to the dead socket; its close event can take minutes
       try { ws.close(); } catch { /* already gone */ }
@@ -293,6 +299,7 @@ export class RoomSocket extends EventTarget {
   _stopPing() {
     clearInterval(this._pingTimer);
     clearTimeout(this._pongTimer);
+    this._pongDue = 0;
     this._pingTimer = null;
   }
 
@@ -339,6 +346,7 @@ export class RoomSocket extends EventTarget {
     if (!frame || typeof frame.t !== 'string') return; // ignore malformed frames
 
     clearTimeout(this._pongTimer); // any frame at all proves the connection is alive
+    this._pongDue = 0;
     if (typeof frame.now === 'number') clockOffset = frame.now - Date.now();
 
     if (frame.t === 'hello') {

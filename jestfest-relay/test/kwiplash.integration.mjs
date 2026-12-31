@@ -386,7 +386,7 @@ async function main() {
   const round2VoteStart = Date.now();
   const r2Voting = await display.waitFor((m) => m.t === "display" && m.view === "voting", { sinceMark: dMark, timeoutMs: 10000 });
   const round2ResolveMs = Date.now() - round2VoteStart;
-  dMark = display.mark();
+  // (keep the old mark: this first voting frame is also matchup 0 of the loop below)
   assert(
     round2ResolveMs < 10000,
     `round 2 writing resolved quickly (${round2ResolveMs}ms) despite Carol's disconnect -- did not wait for the ~75s writing timer, proving the disconnect didn't deadlock the round`

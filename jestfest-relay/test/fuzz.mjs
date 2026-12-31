@@ -64,7 +64,7 @@ async function act(sim, p, wild) {
     case 'voting': if (d.canVote && !d.myVote) await a('vote', { matchupId: d.matchupId, choice: pick(['A', 'B']) }); break;
     case 'final-voting': { // taps medals one at a time, the way the phone does
       const b = d.myBallot || { gold: null, silver: null, bronze: null }; const used = new Set(Object.values(b)); const free = d.entries.filter(e => !used.has(e.playerId)); const slot = ['gold', 'silver', 'bronze'].find(k => !b[k]); if (slot && free.length) await a('ballot', { ...b, [slot]: pick(free).playerId }); break; }
-    case 'bidding': if (!d.hasSubmitted) await a('bid', { value: chance(.35) ? 5 : Math.floor(rnd() * (chance(.3) ? 60 : 14)), slip: chance(.15) }); break;
+    case 'bidding': if (!d.hasSubmitted) await a('bid', { value: chance(.35) ? 5 : Math.floor(rnd() * (chance(.3) ? 60 : 14)), slip: chance(d.canSlip === false ? .05 : .3) }); break;
     case 'duel-vote': if (d.isVoter && !d.myVote) await a('duelVote', { candidateId: pick(d.duel.candidates).id }); break;
     case 'duel-race': if (d.isCandidate && chance(.6)) await a('duelRace', {}); break;
   }

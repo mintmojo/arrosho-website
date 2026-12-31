@@ -114,6 +114,9 @@ export default class FishAndSlips {
     this.round = null; // current round working state, see _startRound()
     this.duelStack = []; // queue of pending DUEL frames; index 0 is active. See _pushDuel().
     this.poach = null; // pending newcomer collection window, see _openOrJoinPoachWindow()
+    // Both rules below: Ethan, 2026-12-30, to stop games that never end.
+    this.slipRound = {}; // playerId -> index of the last round they Slipped in (no Slip two rounds running)
+    this.poachRound = null; // index of the round a newcomer already Poached; it can't be voided again
     this.pendingGameEnd = null; // {reason:'roundLimit'|'schooling', awards} -- set once, consumed on next advance
     // Flavor only (note: "Flavor" section). Table-wide, cosmetic, tracked
     // for the lifetime of this game instance -- see the build report for
@@ -206,7 +209,15 @@ export default class FishAndSlips {
     // The game is already decided and only the results are left on screen:
     // poaching here used to wipe the winner and force an extra round.
     if (this.pendingGameEnd) return;
-    this._openOrJoinPoachWindow(player.id);
+    // One Poach per round. Otherwise joining again and again under new names
+    // voids the same round forever. Later arrivals start with the same fish a
+    // Fresh Catch gets, and play on without voiding anything.
+    if (!this.poach && this.poachRound === this.roundsPlayed) {
+      this.stashes[player.id] = this._bank();
+      if (this.phase === "bidding") this.round.participantIds.push(player.id);
+    } else {
+      this._openOrJoinPoachWindow(player.id);
+    }
     this.ctx.push();
   }
 
@@ -360,6 +371,11 @@ export default class FishAndSlips {
       return;
     }
 
+    if (slip && !this._canSlip(playerId)) {
+      this.ctx.toast(playerId, "error", "The Market is watching you. No Slip this round.");
+      return;
+    }
+
     // A reconnecting player who wasn't part of this round's snapshot (they
     // were disconnected when it started) is welcomed in the moment they
     // act, as long as the round hasn't revealed yet -- see onPlayerReconnect
@@ -373,6 +389,13 @@ export default class FishAndSlips {
 
     this._maybeReveal();
     this.ctx.push();
+  }
+
+  /** After any Slip, caught or not, the Market is watching: no Slip in that
+   *  player's next round. (On a results screen this answers for the round
+   *  coming up.) */
+  _canSlip(playerId) {
+    return this.slipRound[playerId] !== this.roundsPlayed - 1;
   }
 
   _pendingBidders() {
@@ -656,6 +679,8 @@ export default class FishAndSlips {
 
   _finishRoundResolved(resolution) {
     this.phase = "revealed";
+    // Recorded here so a round voided by a Poach doesn't use up anyone's Slip.
+    for (const [id, b] of Object.entries(this.round.bids)) if (b.slip) this.slipRound[id] = this.roundsPlayed;
     this.roundsPlayed += 1;
     this.round.resolution = resolution;
     this._pushLog(resolution);
@@ -869,6 +894,7 @@ export default class FishAndSlips {
       if (!this.poach.candidateIds.includes(playerId)) this.poach.candidateIds.push(playerId);
       return;
     }
+    this.poachRound = this.roundsPlayed;
     let earlier = [];
     // Interrupt whatever was happening -- the note voids the round in
     // progress unconditionally on a Fresh Catch / Poach.
@@ -937,7 +963,7 @@ export default class FishAndSlips {
     for (const id of loserIds) this.stashes[id] = Math.floor(bank * 0.75);
     this.recentLog.unshift(
       loserIds.length
-        ? `${this._name(winnerId)} poached the Bank (${bank}) over ${loserIds.map((id) => this._name(id)).join(", ")}.`
+        ? `${this._name(winnerId)} poached the Market (${bank}) over ${loserIds.map((id) => this._name(id)).join(", ")}.`
         : `${this._name(winnerId)} poached the Market (${bank}).`
     );
     this.recentLog = this.recentLog.slice(0, 8);
@@ -1067,6 +1093,9 @@ export default class FishAndSlips {
       overtimeExtensions: this.overtimeExtensions,
       standings: this._standings(),
       log: this.recentLog,
+      // Public: everyone saw the Slip when it was revealed.
+      watched: this.ctx.players.filter((p) => !this._canSlip(p.id)).map((p) => p.name),
+      canPoach: this.poachRound !== this.roundsPlayed,
     };
 
     if (this.phase === "poach") {
@@ -1131,6 +1160,7 @@ export default class FishAndSlips {
     const base = {
       bank: this._bank(),
       myStash: this.stashes[playerId] ?? 0,
+      canSlip: this._canSlip(playerId),
       roundsPlayed: this.roundsPlayed,
       roundLimit: this.roundLimit,
     };
@@ -1224,6 +1254,8 @@ export default class FishAndSlips {
         confirmedHighestValue: d.confirmedHighestValue ?? null,
       })),
       poach: this.poach,
+      slipRound: this.slipRound,
+      poachRound: this.poachRound,
       pendingGameEnd: this.pendingGameEnd,
       hopeUnlocked: this.hopeUnlocked,
       names: this.names,
@@ -1248,6 +1280,8 @@ export default class FishAndSlips {
     this.phase = saved.phase ?? "bidding";
     this.round = saved.round ?? null;
     this.poach = saved.poach ?? null;
+    this.slipRound = saved.slipRound ?? {};
+    this.poachRound = saved.poachRound ?? null;
     this.pendingGameEnd = saved.pendingGameEnd ?? null;
     this.hopeUnlocked = saved.hopeUnlocked ?? false;
     this.recentLog = saved.recentLog ?? [];

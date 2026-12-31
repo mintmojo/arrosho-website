@@ -106,10 +106,13 @@ const LESSONS = {
         scene: ([a, b, c]) => stack(
           row(cast(a, 50, 0.2, { out: 2.6 }), cast(b, 9, 0.5, { won: 3.8 }), cast(c, 4, 0.8)),
           pop(1.4, el('div', { class: 'tt-prompt pp-card' }, `50 − 9 = a Toll of 41. ${a.name} has 10.`))) },
-      { say: 'Or play a Slip. It beats every other cast, even with a 1.', sub: 'And you pay no Toll.', ms: 7000,
+      { say: 'Or play a Slip: a little bribe for the Market.', sub: 'It beats every other cast, even with a 1, and you pay no Toll.', ms: 7500,
         scene: ([a, b, c]) => row(cast(a, 10, 0.3), cast(b, 9, 0.6), cast(c, 1, 1.1, { won: 2.4, slip: true })) },
-      { say: 'But if two people Slip, they both drop to 10 fish.', sub: 'And whoever is left fights over the Market.', ms: 7500,
+      { say: 'But too much corruption gets noticed.', sub: 'If two or more people Slip, they all capsize back to 10 fish. Whoever is left fights over the Market.', ms: 8500,
         scene: ([a, b, c]) => row(cast(a, 10, 0.3, { won: 3.4 }), cast(b, 9, 0.6, { out: 2.2, slip: true, was: PINK }), cast(c, 1, 0.9, { out: 2.2, slip: true, was: PINK })) },
+      { say: 'And after a Slip, the Market keeps an eye on you.', sub: 'You can’t Slip again the next round.', ms: 7000,
+        scene: ([, , c]) => row(person(c, 0.2), ...[['Round 1', 'Slip!', GOLD], ['Round 2', 'No Slip', GREY], ['Round 3', 'Slip?', GOLD]].map(([when, what, color], i) =>
+          at(0.8 + i * 0.8, el('div', { class: 'tt-turn tt-pop', style: { background: color } }, when, el('b', {}, what))))) },
       { say: 'Five rounds. Most fish wins. Trust nobody.', ms: 5000, scene: ([a]) => winner(a) },
     ],
   },
@@ -140,25 +143,30 @@ export function playLesson(gameId, { players, last, onDone }) {
   const lesson = LESSONS[gameId];
   const people = castList(players);
   const before = document.activeElement;
-  let step = -1, timer = null, done = false;
+  let step = -1, timer = null, done = false, shownAt = 0;
 
   const say = el('div', { class: 'tt-say pp-card', 'aria-live': 'polite' });
   const host = el('div', { class: 'tt-host', 'aria-hidden': 'true' }, lesson.host());
   const scene = el('div', { class: 'tt-scene', 'aria-hidden': 'true' });
   const dots = lesson.steps.map(() => el('i', {}));
-  const next = el('button', { class: 'jf-btn jf-btn-primary', onClick: () => go(step + 1) }, 'Next');
-  const skip = el('button', { class: 'jf-btn', onClick: finish }, 'Skip');
-  const root = el('div', { class: 'tt', role: 'dialog', 'aria-label': `How to play ${lesson.title}`, tabindex: '-1', dataset: { lesson: gameId } },
+  const next = el('button', { class: 'jf-btn jf-btn-primary tt-go' });
+  const skip = el('button', { class: 'jf-btn', onClick: (e) => { e.stopPropagation(); finish(); } }, 'Skip');
+  const root = el('div', { class: 'tt', role: 'dialog', 'aria-label': `How to play ${lesson.title}`, tabindex: '-1', dataset: { lesson: gameId }, onClick: press },
     el('div', { class: 'tt-inner' },
       el('div', { class: 'tt-top' }, host, say),
       scene,
-      el('div', { class: 'tt-foot' }, el('div', { class: 'tt-dots', 'aria-hidden': 'true' }, dots), skip, next)));
+      el('div', { class: 'tt-foot' }, el('div', { class: 'tt-dots', 'aria-hidden': 'true' }, dots), next, skip)));
+
+  // Nothing moves on by itself. Pressing anywhere works at any time, apart from
+  // the first moment, so a double click on Start doesn't eat the first step.
+  function press() { if (performance.now() - shownAt > 500) go(step + 1); }
 
   function go(n) {
     clearTimeout(timer);
     if (done) return;
     if (n >= lesson.steps.length) { finish(); return; }
     step = Math.max(0, n);
+    shownAt = performance.now();
     const s = lesson.steps[step];
     say.replaceChildren(el('p', { class: 'pp-title' }, s.say), ...(s.sub ? [el('p', { class: 'tt-sub' }, s.sub)] : []));
     scene.replaceChildren(s.scene(people));
@@ -166,12 +174,15 @@ export function playLesson(gameId, { players, last, onDone }) {
     host.replaceChildren(lesson.host());
     dots.forEach((dot, i) => { dot.dataset.on = i < step ? 'past' : i === step ? 'now' : ''; dot.style.setProperty('--ms', `${s.ms}ms`); });
     skip.hidden = step === lesson.steps.length - 1;
-    next.textContent = step === lesson.steps.length - 1 ? last : 'Next';
-    timer = setTimeout(() => go(step + 1), s.ms);
+    next.textContent = step === lesson.steps.length - 1 ? last : 'Press to continue';
+    // Once there has been time to read it and watch the picture, ask for it loudly.
+    next.dataset.ready = 'false';
+    timer = setTimeout(() => { next.dataset.ready = 'true'; }, s.ms);
   }
 
   function onKey(e) {
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(step + 1); }
+    if (e.target === skip && (e.key === 'Enter' || e.key === ' ')) return;
+    if (['ArrowRight', 'Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) press(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(step - 1); }
     else if (e.key === 'Escape') { e.preventDefault(); finish(); }
   }
