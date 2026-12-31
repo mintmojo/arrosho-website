@@ -346,6 +346,33 @@ async function main() {
   const createResp3 = await fetch(`${BASE}/room`, { method: "POST" });
   assert(createResp3.status === 201, "a new room can be created immediately after a prior room ended");
 
+  // --- picking a character (v1.4) --------------------------------------
+  {
+    const { code } = await createResp3.json();
+    const a = await connect(`${WS_BASE}/room/${code}/ws?role=controller&name=Ann`, "look-a");
+    const b = await connect(`${WS_BASE}/room/${code}/ws?role=controller&name=Bob`, "look-b");
+    const looks = (f, name) => f.t === "room" && (f.players.find((p) => p.name === name) || {}).looks;
+    await b.waitFor((f) => looks(f, "Bob"));
+    a.send({ t: "look", kind: "cat", id: "pirate" });
+    await b.waitFor((f) => (looks(f, "Ann") || {}).cat === "pirate");
+    assert(true, "a picked cat reaches the other players");
+    b.send({ t: "look", kind: "cat", id: "pirate" });
+    const no = await b.waitFor((f) => f.t === "toast");
+    assert(/Ann/.test(no.text), "a cat somebody has already picked is refused");
+    b.send({ t: "look", kind: "cat", id: "<img src=x>" });
+    b.send({ t: "look", kind: "hat", id: "pirate" });
+    b.send({ t: "look", kind: "mouth", id: "mouth-2-1" });
+    const last = await a.waitFor((f) => (looks(f, "Bob") || {}).mouth === "mouth-2-1");
+    assert(JSON.stringify(looks(last, "Bob")) === '{"mouth":"mouth-2-1"}', "junk picks are dropped, and mouths are kept apart from cats");
+    a.send({ t: "look", kind: "cat", id: "captain" });
+    await b.waitFor((f) => (looks(f, "Ann") || {}).cat === "captain");
+    b.send({ t: "look", kind: "cat", id: "pirate" });
+    await a.waitFor((f) => (looks(f, "Bob") || {}).cat === "pirate");
+    assert(true, "changing your mind frees the old one");
+    a.close();
+    b.close();
+  }
+
   // --- summary ---------------------------------------------------------
   log(`\n=== ${passCount} passed, ${failCount} failed ===`);
   log(`Finished: ${new Date().toISOString()}`);

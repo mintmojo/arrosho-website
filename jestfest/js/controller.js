@@ -9,12 +9,13 @@
 // alarming.
 
 import { el, clear, captureFocus } from './el.js';
-import { blob, seatOf, logoChip } from './party.js';
+import { propHat, seatOf, logoChip } from './party.js';
 import {
   RoomSocket, sanitizeRoomCode, isCompleteRoomCode, CODE_LENGTH,
   loadReconnect, clearReconnect, buildRoomCodeInput, rememberedSeat,
 } from './net.js';
 import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } from './shell.js';
+import { openPicker, LOOKS } from './picker.js';
 
 const GAME_TITLES = { kwiplash: 'Smart Mouth', 'fish-and-slips': 'Fish and Slips' };
 const MAX_NAME = 24; // the server's limit
@@ -32,6 +33,7 @@ let room = { code: '', state: 'lobby', currentGame: null, players: [] };
 let me = null; // {id, name, brTotal} — filled in from `hello` + kept in sync via `room`
 let endedReason = null;
 let lastControllerFrame = null;
+let picker = null; // the open "pick your cat" sheet, if any
 
 // render() tears the whole tree down (clear(app)) and rebuilds it, which
 // destroys any focused <textarea> along with whatever the player had typed
@@ -48,7 +50,8 @@ function renderKey() {
     !!socket, joinError, connStatus, endedReason, code,
     me && [me.id, me.name, me.brTotal],
     room.state, room.currentGame,
-    me && seatOf(room.players, me.id), // which character to draw
+    me && seatOf(room.players, me.id), // which hat to draw
+    me && Object.values(LOOKS).map((l) => l.mine(room, me.id)), canPick(),
     lastControllerFrame,
   ]);
 }
@@ -84,6 +87,7 @@ if (code && stored.reconnectToken && stored.name) {
 // ---------------------------------------------------------------------
 
 function connect() {
+  closePicker();
   joinError = '';
   connStatus = 'connecting';
   me = null;
@@ -103,8 +107,14 @@ function connect() {
     if (mine) me = { ...me, name: mine.name, brTotal: mine.brTotal };
     if (room.state !== 'in-game') lastControllerFrame = null; // don't flash old results next game
     render();
+    if (picker) picker.update();
   });
-  socket.addEventListener('controller', (e) => { lastControllerFrame = e.detail; render(); });
+  socket.addEventListener('controller', (e) => {
+    // Never leave the picker sitting on top of a new screen: it may have a timer.
+    if (!lastControllerFrame || lastControllerFrame.view !== e.detail.view) closePicker();
+    lastControllerFrame = e.detail;
+    render();
+  });
   socket.addEventListener('toast', (e) => showToast(e.detail));
   socket.addEventListener('error', (e) => {
     const detail = e.detail || {};
@@ -124,8 +134,45 @@ function connect() {
   socket.addEventListener('ended', (e) => {
     endedReason = (e.detail && e.detail.reason) || 'explicit';
     clearReconnect(code);
+    closePicker();
     render();
   });
+}
+
+// ---------------------------------------------------------------------
+// Picking a character
+// ---------------------------------------------------------------------
+
+/** An older relay doesn't send `looks`, and would ignore a pick. */
+function canPick() {
+  const mine = me && room.players.find((p) => p.id === me.id);
+  return !!(mine && mine.looks);
+}
+
+function pickLook(kind) {
+  closePicker();
+  picker = openPicker(kind, {
+    getRoom: () => room,
+    myId: me.id,
+    choose: (id) => {
+      const sent = socket && socket.look(kind, id);
+      if (!sent) showToast({ level: 'warn', text: 'Reconnecting. Try that again in a second.' });
+      if (socket) socket.checkNow();
+      return !!sent;
+    },
+    say: (text) => showToast({ level: 'info', text }),
+    onClose: () => { picker = null; },
+  });
+}
+
+function closePicker() { if (picker) picker.close(); }
+
+/** Your cat and your mouth, on the waiting screen. Tap to change. */
+function lookButtons() {
+  if (!canPick()) return null;
+  return el('div', { class: 'pk-mine' }, Object.entries(LOOKS).map(([kind, l]) =>
+    el('button', { class: 'jf-tap-option', type: 'button', onClick: () => pickLook(kind) },
+      l.draw(l.mine(room, me.id)), el('span', {}, l.label, el('i', { class: 'pk-change' }, 'Change')))));
 }
 
 function describeJoinError(errCode) {
@@ -237,10 +284,10 @@ function joinScreen() {
 // Waiting / ended / lost / in-game bodies
 // ---------------------------------------------------------------------
 
-/** Your character standing behind a card. */
+/** Your hat, sitting on top of a card. */
 function centerState(seat, heading, sub, busy = false, extra = null) {
   return el('div', { class: 'jf-center-state' },
-    el('div', { class: busy ? 'jf-me jf-spinner' : 'jf-me' }, blob(seat)),
+    el('div', { class: busy ? 'jf-me jf-spinner' : 'jf-me' }, propHat(seat)),
     el('div', { class: 'pp-card' },
       el('h1', { class: 'pp-title' }, heading),
       sub ? el('p', {}, sub) : null,
@@ -249,7 +296,7 @@ function centerState(seat, heading, sub, busy = false, extra = null) {
 
 function waitingBody() {
   const gameTitle = GAME_TITLES[room.currentGame];
-  return centerState(
+  return el('div', { class: 'jf-waiting' }, centerState(
     me ? seatOf(room.players, me.id) : 0,
     me ? `You're in, ${me.name}` : "You're in",
     gameTitle ? `${gameTitle} is starting…` : "That's you up on the TV. Keep an eye on it.",
@@ -257,7 +304,7 @@ function waitingBody() {
     me && me.brTotal
       ? el('p', { class: 'jf-me-points pp-pill' }, el('span', { class: 'pp-chip' }, String(me.brTotal)), 'Bragging Rights')
       : null
-  );
+  ), lookButtons());
 }
 
 function endedBody() {
@@ -279,6 +326,7 @@ function lostBody() {
 function inGameBody() {
   const mount = el('div', {});
   const api = makeApi(socket, () => room, () => me);
+  if (canPick()) api.pickLook = pickLook;
   renderGameFrame(mount, lastControllerFrame, 'controller', api, room.currentGame);
   return mount;
 }

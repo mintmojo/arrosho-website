@@ -162,3 +162,11 @@ All additions are optional on both sides, so an older client or relay keeps work
 - A display closed with reason `replaced` lost its seat to another tab holding the same token and must not reconnect on its own.
 - Game modules may implement `onPlayerDisconnect(playerId)`, called when a player's last socket drops (the seat is still held for `RECONNECT_GRACE_MS`).
 - `test/fuzz.mjs` plays thousands of messy games against `src/` on a fake clock: `node test/fuzz.mjs src 1500`.
+
+## v1.4 (2026-12-30)
+
+Players can pick their character. Optional on both sides.
+
+- Each player in `room` carries `looks`, `{cat?, mouth?}`: what they picked, or missing if they haven't. Clients only offer picking when `looks` is there.
+- Controller sends `{"t":"look","kind":"cat"|"mouth","id":"pirate"}`. Works in the lobby and mid-game. `id` is up to 24 of `a-z 0-9 -`; the relay doesn't know the list, it only refuses one that another player already holds (that player gets a `toast`).
+- Who gets what without picking is worked out by the clients (`jestfest/js/looks.js`), the same way on every screen.

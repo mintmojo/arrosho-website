@@ -17,7 +17,8 @@
 // layout helpers below (panel/eyebrow/etc.) be plain top-level functions
 // instead of needing `api` threaded through every one of them.
 
-import { el, svgEl } from '../js/el.js';
+import { el } from '../js/el.js';
+import { mouth, mouthOf } from '../js/mouths.js';
 
 // The look lives in css/smart-mouth.css. This file only builds the pieces:
 // a mouth, its teeth (the gold one is the timer), and what's in it.
@@ -76,26 +77,7 @@ function clock(api, endsAt) {
 }
 
 // One little mouth per player, so people can find themselves at a glance.
-const LIPS = ['#E0123F', '#8A1BD1', '#0B7A6B', '#1D3FD1', '#B0245F', '#7A1030'];
-const path = (d, fill, stroke, width) => svgEl('path', {
-  d, fill, stroke, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
-});
-const INK = '#3A0620', TOOTH = '#FFFBF0', TONGUE = '#FF6F9F';
-const MOUTHS = [
-  (c) => [path('M20 40 C40 14 100 14 120 40 C116 86 24 86 20 40 Z', INK, c, 11), path('M36 34 H104 V46 H36 Z', TOOTH), path('M44 68 C54 54 86 54 96 68 C84 78 56 78 44 68 Z', TONGUE)],
-  (c) => [path('M16 46 C40 30 100 30 124 46 C100 66 40 66 16 46 Z', TOOTH, c, 11), path('M16 47 H124 M46 36 V58 M70 34 V60 M94 36 V58', 'none', INK, 4)],
-  (c) => [path('M44 44 C44 14 96 14 96 44 C96 82 44 82 44 44 Z', INK, c, 12), path('M54 62 C60 52 80 52 86 62 C80 74 60 74 54 62 Z', TONGUE)],
-  (c) => [path('M18 34 C50 44 90 44 122 34 C116 80 24 80 18 34 Z', INK, c, 11), path('M58 42 H70 V58 H58 Z M71 42 H83 V58 H71 Z', TOOTH)],
-  (c) => [path('M22 38 C50 24 90 24 118 38 C104 62 36 62 22 38 Z', INK, c, 11), path('M62 48 C62 40 90 40 90 48 V74 C90 90 62 90 62 74 Z', TONGUE, INK, 4)],
-  (c) => [path('M20 44 C46 74 94 74 120 44 C96 54 44 54 20 44 Z', INK, c, 11)],
-];
-const SHUT = (c) => [path('M24 50 C52 46 88 46 116 50', 'none', c, 13)];
-
-function face(api, playerId, shut = false) {
-  const i = Math.max(0, api.players.findIndex((p) => p.id === playerId));
-  const lip = LIPS[(i + Math.floor(i / MOUTHS.length)) % LIPS.length];
-  return svgEl('svg', { viewBox: '0 0 140 92', 'aria-hidden': 'true' }, ...(shut ? SHUT : MOUTHS[i % MOUTHS.length])(lip));
-}
+const face = (api, playerId, shut = false) => mouth(mouthOf(api.players, playerId), shut);
 
 /** Results name people rather than ids; look the id up for their mouth. */
 const idOf = (api, name) => (api.players.find((p) => p.name === name) || {}).id;
@@ -262,7 +244,8 @@ function phone(api, { label, endsAt, title }, ...kids) {
     label ? el('div', { class: 'sm-top' }, label) : null,
     title ? prompt(title) : null,
     el('div', { class: 'sm-mouth' }, el('div', { class: 'sm-tongue' }), phoneTeeth(endsAt ? clock(api, endsAt) : null), ...kids),
-    api.me ? el('div', { class: 'sm-me' }, face(api, api.me.id), api.me.name) : null);
+    api.me ? el(api.pickLook ? 'button' : 'div', { class: 'sm-me', type: api.pickLook ? 'button' : null, onClick: api.pickLook ? () => api.pickLook('mouth') : null },
+      face(api, api.me.id), el('b', {}, api.me.name), api.pickLook ? el('i', { class: 'pk-change' }, 'Change') : null) : null);
 }
 
 const note = (text) => el('p', { class: 'sm-note' }, text);

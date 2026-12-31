@@ -8,7 +8,10 @@
 // If a rule or a score changes there, change it here too.
 
 import { el } from './el.js';
-import { blob, fish, bigMouth } from './party.js';
+import { fish, bigMouth } from './party.js';
+import { boat, catOf } from './cats.js';
+import { picture } from './slips.js';
+import { mouth, mouthOf } from './mouths.js';
 
 const GOLD = '#FFD02E', GREY = '#C9D3DA', GREEN = '#7BE08E', PINK = '#FF9FC6';
 
@@ -21,7 +24,7 @@ const at = (d, node) => { node.style.setProperty('--d', `${d}s`); return node; }
 const pop = (d, ...kids) => at(d, el('div', { class: 'tt-pop' }, ...kids));
 
 function person(p, d, ...extra) {
-  return at(d, el('div', { class: 'tt-person tt-pop' }, ...extra, el('div', { class: 'tt-face' }, blob(p.seat)), el('b', {}, p.name)));
+  return at(d, el('div', { class: 'tt-person tt-pop' }, ...extra, el('div', { class: 'tt-face' }, p.art({ haul: p.haul })), el('b', {}, p.name)));
 }
 
 function phone(prompt, typed, button, { big = false } = {}) {
@@ -33,14 +36,14 @@ function phone(prompt, typed, button, { big = false } = {}) {
 
 function answer(p, text, side, d) {
   return at(d, el('div', { class: 'tt-answer tt-pop', dataset: { side } },
-    el('div', { class: 'tt-face' }, blob(p.seat)), el('span', {}, text)));
+    el('div', { class: 'tt-face' }, p.art()), el('span', {}, text)));
 }
 
 /** A cast: the fish, whose it is, and what becomes of it. */
 function cast(p, value, d, { won, out, slip, was } = {}) {
   const end = out != null ? 'out' : won != null ? 'won' : 'none';
   const node = at(d, el('div', { class: 'tt-cast tt-pop', dataset: { end } },
-    el('div', { class: 'tt-fishes' }, fish(value, was || GREEN), end === 'none' ? null : fish(value, end === 'won' ? GOLD : GREY, { sunk: end === 'out' })),
+    el('div', { class: 'tt-fishes' }, fish(value, was || GREEN), end === 'none' ? null : fish(value, end === 'won' ? GOLD : GREY, { sunk: end === 'out' }), slip ? picture('cone') : null),
     el('span', { class: 'pp-pill' }, el('span', {}, p.name), slip ? el('em', {}, 'Slip') : null)));
   node.style.setProperty('--then', `${out ?? won ?? 0}s`);
   return node;
@@ -49,16 +52,23 @@ function cast(p, value, d, { won, out, slip, was } = {}) {
 /** A Haul that changes from one number to another. */
 function haul(p, from, to, d, note) {
   const node = el('div', { class: 'tt-haul' },
-    el('div', { class: 'tt-face' }, blob(p.seat)),
+    el('div', { class: 'tt-face' }, p.art({ haul: to })),
     el('div', {}, el('b', {}, p.name),
       el('div', { class: 'tt-count' }, at(d, el('span', { class: 'tt-old' }, String(from))), at(d, el('span', { class: 'tt-new' }, String(to))), el('small', {}, 'fish')),
       note ? at(d, el('div', { class: 'tt-note tt-pop' }, note)) : null));
   return node;
 }
 
+/** A boat going over at `then` seconds. */
+function capsize(p, d, then) {
+  const node = at(d, el('div', { class: 'tt-flip tt-pop' }, p.art({ haul: 10 }), p.art({ sunk: true })));
+  node.style.setProperty('--then', `${then}s`);
+  return node;
+}
+
 const row = (...kids) => el('div', { class: 'tt-row' }, ...kids);
 const stack = (...kids) => el('div', { class: 'tt-stack' }, ...kids);
-const winner = (p) => row(person(p, 0.2, at(0.9, el('div', { class: 'tt-prize tt-pop' }, '+1 Bragging Right'))));
+const winner = (p) => row(person({ ...p, haul: 45 }, 0.2, at(0.9, el('div', { class: 'tt-prize tt-pop' }, '+1 Bragging Right'))));
 
 // ---------------------------------------------------------------------
 // the lessons
@@ -67,7 +77,8 @@ const winner = (p) => row(person(p, 0.2, at(0.9, el('div', { class: 'tt-prize tt
 const LESSONS = {
   kwiplash: {
     title: 'Smart Mouth',
-    host: bigMouth,
+    host: () => bigMouth({ hat: true }),
+    who: (code, people, id) => { const n = mouthOf(people, id); return () => mouth(n); }, // the same characters the game uses
     steps: [
       { say: "Your phone gives you a prompt. Write something funny.", ms: 6500,
         scene: () => row(phone('A rejected crayon color', 'Dentist beige', 'Lock it in')) },
@@ -90,10 +101,11 @@ const LESSONS = {
 
   'fish-and-slips': {
     title: 'Fish and Slips',
+    who: (code, people, id) => { const me = catOf(code, people, id); return (opts) => boat(me, opts); },
     host: () => fish('', GOLD, { hat: true }),
     steps: [
       { say: 'Everyone starts with 10 fish. That’s your Haul.', ms: 5500,
-        scene: (cast) => row(...cast.slice(0, 4).map((p, i) => person(p, 0.3 + i * 0.35, el('div', { class: 'tt-ten' }, '10')))) },
+        scene: (cast) => row(...cast.slice(0, 4).map((p, i) => person({ ...p, haul: 10 }, 0.3 + i * 0.35, el('div', { class: 'tt-ten' }, '10')))) },
       { say: 'Each round you bid for the Market. Write your cast in secret.', sub: 'Any number you like, even more fish than you have.', ms: 8000,
         scene: () => row(pop(0.1, el('div', { class: 'tt-market' }, fish(10), el('span', { class: 'pp-pill' }, 'fish in the Market'))), phone('How many fish?', '10', 'Lock in cast', { big: true })) },
       { say: 'The biggest cast wins the Market.', ms: 5500,
@@ -103,15 +115,15 @@ const LESSONS = {
           pop(0.2, el('div', { class: 'tt-prompt pp-card' }, '10 − 9 = a Toll of 1')),
           row(haul(a, 10, 19, 2.4, '+10 Market, −1 Toll'), haul(b, 10, 11, 2.4, '+1 Toll'))) },
       { say: 'Can’t afford the Toll? You capsize: back to 10 fish, and the next cast wins.', ms: 9500,
-        scene: ([a, b, c]) => stack(
+        scene: ([a, b, c]) => row(capsize(a, 0.1, 2.6), stack(
           row(cast(a, 50, 0.2, { out: 2.6 }), cast(b, 9, 0.5, { won: 3.8 }), cast(c, 4, 0.8)),
-          pop(1.4, el('div', { class: 'tt-prompt pp-card' }, `50 − 9 = a Toll of 41. ${a.name} has 10.`))) },
-      { say: 'Or play a Slip: a little bribe for the Market.', sub: 'It beats every other cast, even with a 1, and you pay no Toll.', ms: 7500,
+          pop(1.4, el('div', { class: 'tt-prompt pp-card' }, `50 − 9 = a Toll of 41. ${a.name} has 10.`)))) },
+      { say: 'Or play a Slip: a little bribe, like a French fry.', sub: 'The Market lets you win, even with a 1, and you pay no Toll.', ms: 7500,
         scene: ([a, b, c]) => row(cast(a, 10, 0.3), cast(b, 9, 0.6), cast(c, 1, 1.1, { won: 2.4, slip: true })) },
       { say: 'But too much corruption gets noticed.', sub: 'If two or more people Slip, they all capsize back to 10 fish. Whoever is left fights over the Market.', ms: 8500,
         scene: ([a, b, c]) => row(cast(a, 10, 0.3, { won: 3.4 }), cast(b, 9, 0.6, { out: 2.2, slip: true, was: PINK }), cast(c, 1, 0.9, { out: 2.2, slip: true, was: PINK })) },
       { say: 'And after a Slip, the Market keeps an eye on you.', sub: 'You can’t Slip again the next round.', ms: 7000,
-        scene: ([, , c]) => row(person(c, 0.2), ...[['Round 1', 'Slip!', GOLD], ['Round 2', 'No Slip', GREY], ['Round 3', 'Slip?', GOLD]].map(([when, what, color], i) =>
+        scene: ([, , c]) => row(person({ ...c, haul: 20 }, 0.2), ...[['Round 1', 'Slip!', GOLD], ['Round 2', 'No Slip', GREY], ['Round 3', 'Slip?', GOLD]].map(([when, what, color], i) =>
           at(0.8 + i * 0.8, el('div', { class: 'tt-turn tt-pop', style: { background: color } }, when, el('b', {}, what))))) },
       { say: 'Five rounds. Most fish wins. Trust nobody.', ms: 5000, scene: ([a]) => winner(a) },
     ],
@@ -123,25 +135,24 @@ export const hasLesson = (gameId) => gameId in LESSONS;
 const EXTRAS = ['Tater', 'Mo', 'Pickles', 'Gus', 'Queso', 'Zip'];
 
 /** The people in the room star in it; made-up ones fill any empty parts. */
-function castList(players) {
-  const real = players.slice(0, 6).map((p, seat) => ({ name: p.name, seat }));
+function castList(players, code, who) {
+  const real = players.slice();
   const taken = new Set(real.map((p) => p.name.toLowerCase()));
   const spare = EXTRAS.filter((n) => !taken.has(n.toLowerCase()));
-  while (real.length < 6) real.push({ name: spare.shift(), seat: real.length });
-  return real;
+  while (real.length < 6) real.push({ id: `extra-${real.length}`, name: spare.shift() });
+  return real.slice(0, 6).map((p) => ({ name: p.name, art: who(code, real, p.id) }));
 }
 
 /**
  * Plays a lesson over the whole TV.
  * @param {string} gameId
- * @param {{players: any[], last: string, onDone: () => void}} opts
+ * @param {{getPlayers: () => any[], code: string, last: string, onDone: () => void}} opts
  *   last: label of the final button. onDone runs once, when it ends or is
  *   skipped; the lesson stays up until close(), so the lobby never flashes.
  * @returns {{close: () => void}}
  */
-export function playLesson(gameId, { players, last, onDone }) {
+export function playLesson(gameId, { getPlayers, code, last, onDone }) {
   const lesson = LESSONS[gameId];
-  const people = castList(players);
   const before = document.activeElement;
   let step = -1, timer = null, done = false, shownAt = 0;
 
@@ -169,7 +180,8 @@ export function playLesson(gameId, { players, last, onDone }) {
     shownAt = performance.now();
     const s = lesson.steps[step];
     say.replaceChildren(el('p', { class: 'pp-title' }, s.say), ...(s.sub ? [el('p', { class: 'tt-sub' }, s.sub)] : []));
-    scene.replaceChildren(s.scene(people));
+    // Asked again each time: people join and pick a character while this plays.
+    scene.replaceChildren(s.scene(castList(getPlayers(), code, lesson.who)));
     // Restart the "talking" wiggle for each line.
     host.replaceChildren(lesson.host());
     dots.forEach((dot, i) => { dot.dataset.on = i < step ? 'past' : i === step ? 'now' : ''; dot.style.setProperty('--ms', `${s.ms}ms`); });

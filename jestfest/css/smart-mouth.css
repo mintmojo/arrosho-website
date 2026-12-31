@@ -148,6 +148,9 @@ body.jf-controller[data-game="kwiplash"] .jf-controller-body > div{flex:1; displ
 .sm-medal[aria-pressed="true"][data-medal="silver"],.sm-medals i[data-medal="silver"]{background:#C9D3DA;}
 .sm-medal[aria-pressed="true"][data-medal="bronze"],.sm-medals i[data-medal="bronze"]{background:#E0915A;}
 .sm-me{display:flex; align-items:center; justify-content:center; gap:10px; font-size:20px; font-weight:800;}
+button.sm-me{align-self:center; background:none; border:0; color:inherit; font-family:inherit; cursor:pointer; max-width:100%; min-height:44px; touch-action:manipulation;}
+.sm-me b{font:inherit; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sm-me .pk-change{font-size:17px;}
 .sm-me svg{width:64px; height:auto;}
 
 @media (prefers-reduced-motion:reduce){

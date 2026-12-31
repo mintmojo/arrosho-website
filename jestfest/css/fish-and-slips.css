@@ -29,19 +29,22 @@ body[data-game="fish-and-slips"]::before{
 .pp-tv .fs-side .jf-btn{font-size:calc(var(--u)*1.9);}
 
 .fs-casts{width:100%; min-height:0; display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:calc(var(--u)*.8) calc(var(--u)*2);}
-.fs-cast{width:var(--fw); display:flex; flex-direction:column; align-items:center; font-weight:700;}
+.fs-cast{position:relative; width:var(--fw); display:flex; flex-direction:column; align-items:center; font-weight:700;}
 .fs-cast .pp-fish{width:100%; height:auto;}
 .fs-cast[data-out="true"] .pp-fish{filter:saturate(.5) brightness(.93);}
 .fs-cast .pp-pill{max-width:100%; font-size:calc(var(--fw)*.105); margin-top:calc(var(--fw)*-.05);}
 .fs-cast .pp-pill span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .fs-cast .pp-pill em{font-style:normal; color:var(--yellow); flex-shrink:0;}
 
+/* the bribe, handed over next to the fish */
+.fs-cast .fs-bribe{position:absolute; right:calc(var(--fw)*-.04); top:calc(var(--fw)*-.05); width:calc(var(--fw)*.36); height:auto; transform:rotate(9deg);}
+
 .fs-duel{position:relative; width:100%; min-height:0; display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*2);}
 .fs-fighter{
   flex:1 1 0; max-width:calc(var(--u)*40); height:calc(var(--u)*19); display:flex; align-items:center; gap:calc(var(--u)*1.4);
   padding:0 calc(var(--u)*2.6); overflow:hidden;
 }
-.fs-fighter svg{width:calc(var(--u)*10); flex-shrink:0; align-self:flex-end;}
+.fs-fighter svg{width:calc(var(--u)*12); flex-shrink:0; align-self:flex-end;}
 .fs-fighter b{min-width:0; font-family:var(--loud); font-weight:400; line-height:1.05; overflow-wrap:break-word;}
 .fs-duel[data-n="2"] .fs-fighter:first-child{border-radius:calc(var(--u)*10) calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*10); padding-left:calc(var(--u)*4); padding-right:calc(var(--u)*4);}
 .fs-duel[data-n="2"] .fs-fighter:last-child{border-radius:calc(var(--u)*3) calc(var(--u)*10) calc(var(--u)*10) calc(var(--u)*3); padding-right:calc(var(--u)*4); padding-left:calc(var(--u)*4); flex-direction:row-reverse; text-align:right;}
@@ -54,7 +57,40 @@ body[data-game="fish-and-slips"]::before{
 .fs-actions{display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*2); min-height:calc(var(--u)*5);}
 .fs-actions .pp-pill{font-size:calc(var(--u)*2);}
 
+/* ---------- the harbor along the bottom ---------- */
+.fs-boat{width:100%; height:auto; overflow:hidden;}
+.fs-tv .pp-crowd{position:relative; min-height:calc(var(--u)*15);}
+.fs-tv .pp-person{animation:none;} /* its own layer would lift the boat out of the water */
+.fs-tv .pp-body{width:min(calc(var(--u)*10.6), 118%); margin-bottom:calc(var(--u)*-.9); transform-origin:50% 85%; animation-name:fs-rock;}
+.fs-tv .pp-person:nth-child(even) .pp-body{margin-top:0; margin-bottom:calc(var(--u)*-.9);}
+@keyframes fs-rock{0%,100%{transform:rotate(-1.6deg);} 50%{transform:rotate(1.6deg) translateY(2%);}}
+.fs-tv .pp-crowd[data-rows="1"]::after{ /* one long stretch of water, in front of the boats and behind the names */
+  content:""; position:absolute; z-index:1; left:-60vw; right:-60vw; bottom:0; height:calc(var(--u)*3.7);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 60'%3E%3Cpath d='M-6 9 Q12 -1 30 9 T66 9 T102 9 V80 H-6 Z' fill='%232FA8F0' stroke='%23141414' stroke-width='5'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x;
+}
+.fs-tv .pp-crowd[data-rows="1"] .fs-wave{display:none;}
+.fs-tv .pp-name{z-index:2; width:auto; max-width:100%; border-radius:999px; box-shadow:none; margin-bottom:calc(var(--u)*.35); padding:.1em .85em .2em;}
+.fs-tv .pp-name .pp-chip{right:auto; left:50%; margin-left:calc(var(--u)*2.7); bottom:calc(100% + .5em);} /* measured from the boat, not the name, which can be long */
+.fs-tv .pp-say{z-index:3;}
+.fs-tv .pp-crowd[data-rows="2"]{--w:calc(94vw / var(--cols) - var(--u)*.8);}
+.fs-tv .pp-crowd[data-rows="2"] .pp-body{width:calc(var(--u)*4.9); margin:0 0 calc(var(--u)*-.7) !important;}
+.fs-tv .pp-crowd[data-rows="2"] .pp-name{margin-bottom:calc(var(--u)*.2); padding:.1em .6em .16em;}
+.fs-tv .pp-crowd[data-rows="2"] .pp-chip{margin-left:calc(var(--u)*1); bottom:calc(100% - .3em);}
+.fs-tv .pp-crowd[data-tight="true"][data-rows="1"] .pp-chip{margin-left:calc(var(--u)*1.5);}
+/* going over: rolls once, then lies there */
+.fs-sunk{animation:fs-roll .7s cubic-bezier(.3,1.3,.5,1);}
+@keyframes fs-roll{from{transform:rotate(-120deg) translateY(-12%);}}
+
 /* ---------- phones ---------- */
+.fs-me{display:flex; align-items:center; justify-content:center; gap:12px; background:var(--ink); color:#fff; border-radius:22px; padding:6px 20px 0 12px; align-self:center; font-size:15px; font-weight:600; line-height:1.2; max-width:100%;}
+button.fs-me{border:0; font-family:inherit; text-align:left; cursor:pointer; touch-action:manipulation;}
+.fs-me .pk-change{color:var(--yellow); font-size:16px; padding:10px 0 10px 4px;}
+.fs-me .fs-cat{width:52px; height:auto; flex-shrink:0;}
+.fs-me b{display:block; font-size:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.fs-me span{min-width:0; padding-bottom:6px;}
+.fs-mine{width:min(56vw,220px); margin:0 auto -34px; position:relative; z-index:0;}
+.fs-mine + .pp-card{position:relative; z-index:1;}
+.fs-mine ~ .fs-me{display:none;} /* your boat is already on screen */
 .fs-ph{flex:1; display:flex; flex-direction:column; justify-content:center; gap:20px;}
 body.jf-controller[data-game="fish-and-slips"] .jf-controller-body > div{flex:1; display:flex; flex-direction:column;}
 .fs-ph .pp-card{padding:18px 18px 22px; text-align:center;}
@@ -70,6 +106,8 @@ body.jf-controller[data-game="fish-and-slips"] .jf-controller-body > div{flex:1;
 .fs-form .jf-field[type="number"]::placeholder{font-family:var(--plain); font-size:22px; font-weight:600; transform:translateY(-6px);}
 .fs-form .jf-tap-option{font-size:19px; min-height:64px;}
 .fs-form .jf-tap-option small{display:block; font-size:15px; font-weight:600; line-height:1.2; margin-top:2px;}
+.fs-form .jf-tap-option .fs-bribe{width:60px; height:60px; padding:5px; background:#fff; border-radius:14px; flex-shrink:0; margin:-4px -4px -4px auto;}
+.fs-form .jf-tap-option > span{min-width:0;}
 .fs-watched{display:flex; align-items:center; gap:14px; text-align:left; min-height:64px; padding:12px 18px; font-size:19px; font-weight:700; line-height:1.2; background:#DDF1FF; border:4px dashed var(--ink); border-radius:24px;}
 .fs-watched small{display:block; font-size:15px; font-weight:600; margin-top:2px;}
 .fs-eye{width:44px; flex-shrink:0;}
@@ -77,7 +115,8 @@ body.jf-controller[data-game="fish-and-slips"] .jf-controller-body > div{flex:1;
 .fs-form input[type="checkbox"]{width:28px; height:28px; accent-color:var(--ink); flex-shrink:0;}
 .fs-ph .jf-btn-block{font-size:22px; min-height:60px;}
 .fs-votes{display:grid; gap:16px; text-align:left;}
-.fs-votes svg{width:54px; flex-shrink:0;}
+.fs-votes svg{width:62px; height:auto; flex-shrink:0; margin:-4px 0 -14px;}
+.fs-votes .jf-tap-option{overflow:hidden;}
 .fs-claim{
   width:100%; aspect-ratio:1/.72; font-family:var(--loud); font-size:min(17vw,80px); line-height:.95; background:var(--red); color:var(--ink);
   border:7px solid var(--ink); border-radius:46px; box-shadow:0 14px 0 var(--ink); touch-action:manipulation;
@@ -86,3 +125,4 @@ body.jf-controller[data-game="fish-and-slips"] .jf-controller-body > div{flex:1;
 .fs-claim:disabled{background:#E4E1D8; color:#5A5A60;}
 .fs-ph .pp-clock{width:92px; height:92px; font-size:50px; margin:14px auto 0;}
 .fs-bigfish .pp-fish{width:min(74vw,300px); height:auto; margin:0 auto;}
+@media (max-width:350px){ .fs-form .jf-tap-option{gap:9px; padding:10px 12px;} .fs-form .jf-tap-option .fs-bribe{width:46px; height:46px;} }

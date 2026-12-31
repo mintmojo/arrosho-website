@@ -17,11 +17,16 @@
 // timer come from js/party.js. This file only decides what goes where.
 
 import { el, svgEl } from '../js/el.js';
-import { blob, crowd, fish, clock, seatOf } from '../js/party.js';
+import { bribeFor } from '../js/slips.js';
+import { boat, cat, catName, catOf } from '../js/cats.js';
+import { crowd, fish, clock } from '../js/party.js';
 
 // ---------------------------------------------------------------------
 // pieces
 // ---------------------------------------------------------------------
+
+/** Which cat somebody is. */
+const who = (api, id) => catOf(api.code, api.players, id);
 
 const GOLD = '#FFD02E', GREY = '#C9D3DA';
 const CATCH = ['#FF9E7A', '#7BE08E', '#D9B3FF', '#FFFFFF', '#FF9FC6', '#5FE0D0'];
@@ -50,9 +55,11 @@ function screen(data, api, { kicker, title, text, middle, actions }) {
 function haulCrowd(data, api) {
   const rows = new Map((data.standings || []).map((p) => [p.id, p]));
   const top = Math.max(0, ...[...rows.values()].map((p) => p.stash));
+  const sunk = new Set(capsized(data.resolution));
   const waiting = data.waitingFor && new Set(data.waitingFor.map((p) => p.id));
   const haul = (p) => (rows.has(p.id) ? rows.get(p.id).stash : 0);
   return crowd(api.players, {
+    body: (_, p) => boat(who(api, p.id), { haul: haul(p), sunk: sunk.has(p.id) }),
     chip: haul,
     best: (p) => top > 0 && haul(p) === top,
     note: waiting ? (p) => (rows.has(p.id) && !waiting.has(p.id) && data.submittedCount > 0 ? 'In!' : null) : null,
@@ -69,10 +76,16 @@ function skipButton(api, label) {
   return el('button', { class: 'jf-btn', onClick: () => api.advance() }, label);
 }
 
+/** Everyone who ended the round upside down. */
+function capsized(r) {
+  if (!r) return [];
+  return [...(r.collided || []), ...(r.bustChain || []), ...(r.kind === 'duelUnclaimed' ? r.candidateIds || [] : [])];
+}
+
 /** Every cast as a fish, biggest first. Gold won, grey is out of the running. */
-function castFish(bids, resolution) {
+function castFish(bids, resolution, bribe) {
   const r = resolution || {};
-  const out = new Set([...(r.collided || []), ...(r.bustChain || [])]);
+  const out = new Set(capsized(r));
   const sorted = [...(bids || [])].sort((a, b) => b.value - a.value);
   const n = sorted.length;
   const perRow = n <= 5 ? n : n <= 12 ? Math.ceil(n / 2) : n <= 21 ? Math.ceil(n / 3) : 8;
@@ -81,6 +94,7 @@ function castFish(bids, resolution) {
     class: 'fs-cast', dataset: { out: String(out.has(b.id)) },
   },
     fish(b.value, b.id === r.winnerId ? GOLD : out.has(b.id) ? GREY : CATCH[i % CATCH.length], { sunk: out.has(b.id) }),
+    b.slip ? bribe(b.id).icon() : null,
     el('span', { class: 'pp-pill' }, el('span', {}, b.name), b.slip ? el('em', {}, 'Slip') : null))));
   node.style.setProperty('--fw', `calc(var(--u) * ${width.toFixed(2)})`);
   return node;
@@ -94,7 +108,7 @@ function nameSize(name, max) {
 
 /** The people fighting over the Market, with the timer (or "vs") between them. */
 function fighters(candidates, api, middle) {
-  const cards = candidates.map((c) => el('div', { class: 'fs-fighter pp-card' }, blob(seatOf(api.players, c.id)), el('b', { style: { fontSize: `calc(var(--u) * ${nameSize(c.name, candidates.length > 2 ? 2.4 : 3.8)})` } }, c.name)));
+  const cards = candidates.map((c) => el('div', { class: 'fs-fighter pp-card' }, boat(who(api, c.id)), el('b', { style: { fontSize: `calc(var(--u) * ${nameSize(c.name, candidates.length > 2 ? 2.4 : 3.8)})` } }, c.name)));
   if (cards.length === 2) return el('div', { class: 'fs-duel', dataset: { n: '2' } }, cards[0], middle, cards[1]);
   return el('div', { class: 'fs-duel', dataset: { n: cards.length > 2 ? 'many' : '1' } }, cards, middle);
 }
@@ -117,24 +131,31 @@ function resolutionHeadline(resolution) {
   }
 }
 
-function resolutionDetail(resolution) {
+/** "A curly fry and a donut in one round?" */
+function caught(ids, bribe) {
+  const names = ids.map((id) => bribe(id).name);
+  const list = names.length > 3 ? `${names.length} bribes` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return `${list[0].toUpperCase()}${list.slice(1)} in one round? The Market noticed.`;
+}
+
+function resolutionDetail(resolution, bribe) {
   if (!resolution) return '';
   switch (resolution.kind) {
     case 'schooling':
       return 'Everyone wrote the same number. Everyone earns 1 Bragging Right and the game ends now.';
     case 'noWinner':
       return (resolution.collided || []).length
-        ? 'Too many bribes got noticed. Everyone who Slipped is back to 10 fish, and nobody gets the Market.'
+        ? `${caught(resolution.collided, bribe)} Everyone who Slipped is back to 10 fish.`
         : 'Every cast capsized. No Toll, and nobody gets the Market.';
     case 'duelUnclaimed':
       return `${(resolution.candidateNames || []).join(' and ')} both reset to 10 fish. Nobody claimed the DUEL! in time.`;
     case 'win': {
       const parts = [resolution.soleSlip
-        ? `The Market took the bribe: all ${resolution.bank} fish, no Toll.`
-        : `Toll ${resolution.tariff}, Market ${resolution.bank}.`];
+        ? `The Market took ${bribe(resolution.winnerId).name}: all ${resolution.bank} fish, no Toll.`
+        : resolution.tariff ? `Toll ${resolution.tariff}, Market ${resolution.bank}.` : `All ${resolution.bank} fish in the Market, no Toll.`];
       const hit = (resolution.collided || []).length;
       const sunk = (resolution.bustChain || []).length;
-      if (hit) parts.push(`${hit} bribes got noticed, so ${hit === 2 ? 'both' : 'all'} capsized to 10.`);
+      if (hit) parts.push(`${caught(resolution.collided, bribe)} ${hit === 2 ? 'Both' : 'All'} capsized to 10.`);
       if (sunk) parts.push(`${sunk} capsized.`);
       return parts.join(' ');
     }
@@ -194,7 +215,13 @@ function eye() {
     svgEl('circle', { cx: '24', cy: '16', r: '7.5', fill: '#141414' }));
 }
 
-function phone(...kids) { return el('div', { class: 'fs-ph' }, ...kids); }
+function phone(api, ...kids) {
+  return el('div', { class: 'fs-ph' }, ...kids,
+    // Same place Smart Mouth shows which mouth is yours.
+    api.me ? el(api.pickLook ? 'button' : 'div', { class: 'fs-me', type: api.pickLook ? 'button' : null, onClick: api.pickLook ? () => api.pickLook('cat') : null },
+      cat(who(api, api.me.id)), el('span', {}, el('b', {}, api.me.name), catName(who(api, api.me.id))),
+      api.pickLook ? el('i', { class: 'pk-change' }, 'Change') : null) : null);
+}
 
 function card(kicker, title, text, ...kids) {
   return el('div', { class: 'pp-card' },
@@ -216,13 +243,14 @@ function stats(data) {
 }
 
 function biddingController(data, api) {
+  const bribe = bribeFor(api, api.me && api.me.id, data.roundsPlayed);
   if (data.hasSubmitted) {
     clearDraft();
     const bid = data.myBid;
-    return phone(
+    return phone(api,
       el('div', { class: 'fs-bigfish' }, fish(bid ? bid.value : '?')),
       card(roundLabel(data), 'Cast locked in',
-        `You wrote ${bid ? bid.value : '?'}${bid && bid.slip ? ' with a Slip' : ''}. Waiting on ${data.waitingOn} more.`,
+        `You wrote ${bid ? bid.value : '?'}${bid && bid.slip ? ` and slipped the Market ${bribe.name}` : ''}. Waiting on ${data.waitingOn} more.`,
         stats(data)));
   }
 
@@ -247,7 +275,7 @@ function biddingController(data, api) {
   const watched = data.canSlip === false;
   if (watched) draftSlip = false;
 
-  return phone(card(roundLabel(data), 'Write your cast', null,
+  return phone(api, card(roundLabel(data), 'Write your cast', null,
     stats(data),
     el('div', { class: 'fs-form' },
       numInput,
@@ -255,7 +283,8 @@ function biddingController(data, api) {
         ? el('div', { class: 'fs-watched' }, eye(), el('span', {}, 'No Slip this round', el('small', {}, 'The Market is watching you.')))
         : el('label', { class: 'jf-tap-option' },
         el('input', { type: 'checkbox', checked: draftSlip, onChange: (e) => { draftSlip = e.target.checked; } }),
-        el('span', {}, 'Play a Slip with this cast', el('small', {}, 'A bribe. Wins, unless someone else Slips too.'))),
+        el('span', {}, `Slip the Market ${bribe.name}`, el('small', {}, 'Wins, unless someone else Slips too.')),
+        bribe.icon()),
       el('button', { class: 'jf-btn jf-btn-primary jf-btn-block', onClick: submit }, 'Lock in cast'))));
 }
 
@@ -289,11 +318,13 @@ const display = {
   },
 
   revealed(data, api) {
+    // roundsPlayed already counts the round on screen.
+    const bribe = (id) => bribeFor(api, id, data.roundsPlayed - 1);
     return screen(data, api, {
       kicker: roundLabel(data, true),
       title: resolutionHeadline(data.resolution),
-      text: resolutionDetail(data.resolution),
-      middle: castFish(data.bids, data.resolution),
+      text: resolutionDetail(data.resolution, bribe),
+      middle: castFish(data.bids, data.resolution, bribe),
       actions: el('button', { class: 'jf-btn jf-btn-primary', onClick: () => api.advance() },
         data.gameEnding ? 'See final standings' : 'Next round'),
     });
@@ -342,42 +373,45 @@ const controller = {
   bidding: biddingController,
 
   revealed(data, api) {
-    return phone(card(roundLabel(data, true), personalOutcome(api.me && api.me.id, data.resolution),
+    const me = api.me && api.me.id;
+    return phone(api,
+      el('div', { class: 'fs-mine' }, boat(who(api, me), { haul: data.myStash, sunk: capsized(data.resolution).includes(me) })),
+      card(roundLabel(data, true), personalOutcome(api.me && api.me.id, data.resolution),
       data.canSlip === false && !data.gameEnding ? 'The Market is watching you now: no Slip next round.' : 'Full results are on the TV.', stats(data)));
   },
 
   'duel-race'(data, api) {
     if (data.isCandidate) {
-      return phone(
+      return phone(api,
         card('DUEL!', 'First tap wins', data.duel.value == null ? null : `You tied at ${data.duel.value}.`, clock(api, data.duel.endsAt)),
         el('button', { class: 'fs-claim', disabled: !!data.alreadyClaimed, onClick: () => api.send('duelRace', {}) }, 'CLAIM IT'));
     }
-    return phone(card('DUEL!', 'Watch the TV', `${data.duel.candidates.map((c) => c.name).join(' and ')} are racing to claim it.`,
+    return phone(api, card('DUEL!', 'Watch the TV', `${data.duel.candidates.map((c) => c.name).join(' and ')} are racing to claim it.`,
       clock(api, data.duel.endsAt)));
   },
 
   'duel-vote'(data, api) {
     if (data.isCandidate) {
-      return phone(card('DUEL!', "You're sitting this one out",
+      return phone(api, card('DUEL!', "You're sitting this one out",
         data.duel.reason === 'newcomer' ? 'Everyone else is voting on who poaches the Market.' : `You tied at ${data.duel.value}. Everyone else is voting.`));
     }
-    if (!data.isVoter) return phone(card('DUEL!', 'Watch the TV', 'A DUEL! is underway.'));
-    return phone(
+    if (!data.isVoter) return phone(api, card('DUEL!', 'Watch the TV', 'A DUEL! is underway.'));
+    return phone(api,
       card('DUEL!', 'Who should win it?', data.myVote ? 'Vote in. You can change it until everyone has voted.' : null),
       el('div', { class: 'fs-votes' },
         data.duel.candidates.map((c) => el('button', {
           class: 'jf-tap-option', 'aria-pressed': String(data.myVote === c.id),
           onClick: () => api.send('duelVote', { candidateId: c.id }),
-        }, blob(seatOf(api.players, c.id)), c.name))));
+        }, cat(who(api, c.id)), c.name))));
   },
 
   poach(data, api) {
     if (data.isCandidate) {
-      return phone(card('Fresh Catch!', data.multiway ? "You're DUEL-ing for the Market!" : "You're poaching the Market!",
+      return phone(api, card('Fresh Catch!', data.multiway ? "You're DUEL-ing for the Market!" : "You're poaching the Market!",
         data.multiway ? 'Someone else joined at the same moment, so you fight for it.' : `All ${data.bank} fish are about to be yours.`,
         clock(api, data.endsAt)));
     }
-    return phone(card('Fresh Catch!', 'A new player is joining', 'This round is void for everyone already playing.'));
+    return phone(api, card('Fresh Catch!', 'A new player is joining', 'This round is void for everyone already playing.'));
   },
 };
 

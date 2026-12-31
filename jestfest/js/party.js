@@ -16,36 +16,29 @@ const circle = (cx, cy, r, fill, stroke, width) => svgEl('circle', { cx, cy, r, 
 // player characters
 // ---------------------------------------------------------------------
 
-const SKINS = [Y, '#8FD3FF', '#7BE08E', '#FF9E7A', '#D9B3FF', W, '#FF9FC6', '#5FE0D0'];
-const HATS = [R, Y, B, G];
-const EYES = [[53, 89], [47, 83], [50, 86], [53, 83], [47, 86]];
-const MOUTHS = [
-  () => path('M52 116 C58 128 78 128 84 116 Z', K, K, 5),
-  () => path('M54 120 H82', 'none', K, 5),
-  () => path('M62 120 C62 110 74 110 74 120 C74 130 62 130 62 120 Z', K, K, 5),
-  () => path('M52 118 C60 126 76 126 84 114', 'none', K, 5),
-];
+// In an order where neighbors contrast: a hat is one color plus the next one along.
+const HATS = [R, Y, '#1F4FE0', '#FF8FCB', '#2FC46B', '#A45CF0', '#FF8A2A', '#4DB8FF'];
+const TRIM = [1, 2, 4, 3]; // for every 8 people, how far along the second color is
 
-/** The character for seat `i`. 32 seats all come out different. */
-export function blob(i) {
-  const lap = Math.floor(i / SKINS.length);
-  const skin = SKINS[i % SKINS.length];
-  let hat = HATS[(i + lap) % HATS.length];
-  if (hat === skin) hat = HATS[(i + lap + 2) % HATS.length];
-  const [l, r] = EYES[(i + lap) % EYES.length];
-  return svgEl('svg', { viewBox: '0 0 136 146', class: 'pp-blob', 'aria-hidden': 'true' },
-    path('M14 150 V92 C14 62 38 44 68 44 C98 44 122 62 122 92 V150 Z', skin, K, 7),
-    path('M22 74 C24 42 44 30 68 30 C92 30 112 42 114 74 C84 64 52 64 22 74 Z', hat, K, 7),
-    path('M64 30 V14 H72 V30', K),
+/** Everyone in the lobby is a propeller hat. 32 seats all come out different. */
+export function propHat(i) {
+  const main = HATS[i % HATS.length];
+  const trim = HATS[(i + TRIM[Math.floor(i / HATS.length) % TRIM.length]) % HATS.length];
+  const dome = 'M14 122 V104 C14 66 42 42 80 42 C118 42 146 66 146 104 V122 Z', stem = 'M74 42 V20 H86 V42 Z';
+  const left = 'M78 16 C52 4 24 4 16 14 C24 26 52 26 78 19 Z', right = 'M82 16 C108 4 136 4 144 14 C136 26 108 26 82 19 Z';
+  return svgEl('svg', { viewBox: '-2 -6 164 138', class: 'pp-hat', 'aria-hidden': 'true' },
+    // White edge like a sticker, so a red hat still shows on a red stripe.
+    path(dome, W, W, 19), path(stem, W, W, 15),
+    path(dome, main, K, 7),
+    path('M80 42 C58 52 50 84 49 122 H111 C110 84 102 52 80 42 Z', trim, K, 5),
+    path('M80 42 V122', 'none', K, 5),
+    path(stem, K, K, 4),
     svgEl('g', { class: 'pp-prop' },
-      path('M66 14 C44 4 28 6 22 14 C30 22 48 22 66 16 Z M70 14 C92 4 108 6 114 14 C106 22 88 22 70 16 Z', K)),
-    circle(50, 92, 11, W, K, 5), circle(86, 92, 11, W, K, 5),
-    circle(l, 93, 4.5, K), circle(r, 93, 4.5, K),
-    MOUTHS[(i + lap) % MOUTHS.length]()
-  );
+      path(`${left} ${right}`, W, W, 17),
+      path(left, trim, K, 6), path(right, main, K, 6), circle(80, 17, 7, K)));
 }
 
-/** Seat number of a player, so their character is the same on every screen. */
+/** Seat number of a player, so their hat is the same on every screen. */
 export function seatOf(players, id) {
   return Math.max(0, players.findIndex((p) => p.id === id));
 }
@@ -53,11 +46,11 @@ export function seatOf(players, id) {
 const met = new Set(); // who has already popped in, so re-renders don't replay it
 
 /**
- * Everyone in the room, standing along the bottom of the TV.
+ * Everyone in the room, lined up along the bottom of the TV.
  * @param {any[]} players  in seat order
- * @param {{chip?: (p:any)=>(string|number|null), best?: (p:any)=>boolean, note?: (p:any)=>(string|null), name?: (p:any)=>string, chipClass?: string}} [opts]
+ * @param {{chip?: (p:any)=>(string|number|null), best?: (p:any)=>boolean, note?: (p:any)=>(string|null), name?: (p:any)=>string, body?: (seat:number, p:any)=>Node, chipClass?: string}} [opts]
  */
-export function crowd(players, { chip, best, note, name, chipClass = '' } = {}) {
+export function crowd(players, { chip, best, note, name, body: draw = propHat, chipClass = '' } = {}) {
   const n = players.length;
   const rows = n > 10 ? 2 : 1;
   const node = el('div', { class: 'pp-crowd', dataset: { rows: String(rows), tight: String(n > 8) } },
@@ -66,7 +59,7 @@ export function crowd(players, { chip, best, note, name, chipClass = '' } = {}) 
       met.add(p.id);
       const value = chip ? chip(p) : null;
       const said = note ? note(p) : null;
-      const body = el('div', { class: 'pp-body' }, blob(i));
+      const body = el('div', { class: 'pp-body' }, draw(i, p));
       // Carry on mid-bob after a re-render instead of jumping back to the start.
       body.style.animationDelay = `-${((performance.now() / 1000 + i * 0.41) % 2.6).toFixed(2)}s`;
       return el('div', { class: 'pp-person', dataset: { connected: String(p.connected !== false), fresh: String(fresh) } },
@@ -108,12 +101,16 @@ export function fish(value, fill = Y, { hat = false, sunk = false } = {}) {
     t);
 }
 
-/** Smart Mouth's picture for the game picker. */
-export function bigMouth() {
+/** Smart Mouth's picture for the game picker. With `hat`, it hosts the lesson. */
+export function bigMouth({ hat = false } = {}) {
   const teeth = [38, 60, 82, 104, 126, 148].map((x, i) => path(
     `M${x} 30 H${x + 20} V${i % 2 ? 48 : 54} C${x + 20} ${i % 2 ? 60 : 66} ${x} ${i % 2 ? 60 : 66} ${x} ${i % 2 ? 48 : 54} Z`,
     i === 3 ? '#FFC42E' : '#FFFBF0', '#3A0620', 3));
-  return svgEl('svg', { viewBox: '0 0 206 126', 'aria-hidden': 'true' },
+  return svgEl('svg', { viewBox: hat ? '-8 -52 222 178' : '0 0 206 126', 'aria-hidden': 'true' },
+    hat ? [
+      path('M66 12 C68 -26 138 -26 140 12 Z', Y, K, 7), path('M103 -18 V-38', 'none', K, 8),
+      svgEl('g', { class: 'pp-prop' }, path('M101 -38 C79 -48 63 -46 57 -38 C65 -30 83 -30 101 -36 Z M105 -38 C127 -48 143 -46 149 -38 C141 -30 123 -30 105 -36 Z', K, K, 3)),
+    ] : null,
     path('M14 52 C26 6 180 6 192 52 C190 134 16 134 14 52 Z', '#3A0620', K, 26),
     path('M14 52 C26 6 180 6 192 52 C190 134 16 134 14 52 Z', '#3A0620', '#E0123F', 14),
     ...teeth,

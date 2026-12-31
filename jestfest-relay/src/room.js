@@ -28,6 +28,7 @@ const MAX_NAME_LENGTH = 24;
 // §5.2: "no hard maximum ... a playtesting question"). This is a generous,
 // arbitrary safety valve, not a game-design decision.
 const MAX_PLAYERS = 32;
+const LOOK_KINDS = ["cat", "mouth"]; // v1.4, one pick per game
 
 function jsonResponse(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
@@ -37,7 +38,7 @@ function jsonResponse(obj, status = 200) {
 }
 
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, connected: p.connected, brTotal: p.brTotal };
+  return { id: p.id, name: p.name, connected: p.connected, brTotal: p.brTotal, looks: p.looks || {} };
 }
 
 function safeAttachment(ws) {
@@ -425,6 +426,9 @@ export class Room {
       case "action":
         if (att.role === "controller") await this.handleAction(att.playerId, msg);
         break;
+      case "look":
+        if (att.role === "controller") this.handleLook(att.playerId, msg);
+        break;
       case "hostAction":
         if (att.role === "display") await this.handleHostAction(msg);
         break;
@@ -635,6 +639,24 @@ export class Room {
     // The game may have ended itself via ctx.end() inside onAction, in
     // which case this.game is now null -- pushAll() is a safe no-op then.
     this.pushAll();
+  }
+
+  /** v1.4: a player picks which character they are. Purely looks, so it works
+   *  in the lobby and in the middle of a game. The relay doesn't know what the
+   *  characters are; it only stops two people from holding the same one. */
+  handleLook(playerId, msg) {
+    const player = this.players.find((p) => p.id === playerId);
+    if (!player || !LOOK_KINDS.includes(msg.kind)) return;
+    if (typeof msg.id !== "string" || !/^[a-z0-9-]{1,24}$/.test(msg.id)) return;
+    const looks = player.looks || {};
+    if (looks[msg.kind] === msg.id) return;
+    const owner = this.players.find((p) => p !== player && p.looks && p.looks[msg.kind] === msg.id);
+    if (owner) {
+      this.toast(playerId, "warn", `${owner.name} just took that one.`);
+      return;
+    }
+    player.looks = { ...looks, [msg.kind]: msg.id };
+    this.broadcastRoom();
   }
 
   /** PROTOCOL.md §3 v1.1: Display-only score corrections. Two flavors --

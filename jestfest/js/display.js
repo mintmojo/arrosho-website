@@ -13,7 +13,7 @@
 // one lobby panel here: code/QR/roster always visible, game picker below it.
 
 import { el, clear, captureFocus } from './el.js';
-import { blob, crowd, fish, bigMouth, logoChip } from './party.js';
+import { propHat, crowd, fish, bigMouth, logoChip } from './party.js';
 import { createRoom, RoomSocket, joinUrl, loadHostSeat, clearHostSeat } from './net.js';
 import { renderQR } from './qr.js';
 import { playLesson, hasLesson } from './tutorial.js';
@@ -64,11 +64,20 @@ let bugReportText = null; // set only if clipboard copy fails, so the host can s
 // so keystrokes must not trigger a re-render at all.
 let lastRenderKey = null;
 
+/** Someone changing their character redraws the TV at once in the lobby and
+ *  while people are writing. During results it waits for the next screen, or
+ *  every tap would replay the animations. */
+function calmPlayers() {
+  const view = lastDisplayFrame && lastDisplayFrame.view;
+  if (room.state !== 'in-game' || view === 'bidding' || view === 'writing') return room.players;
+  return room.players.map((p) => ({ ...p, looks: null }));
+}
+
 function renderKey() {
   return JSON.stringify([
     relayError ? String(relayError.message || relayError) : null,
     endedReason, room.code, connStatus, room.state, room.currentGame,
-    room.players, selectedGameId, lastDisplayFrame,
+    calmPlayers(), selectedGameId, lastDisplayFrame,
     hostPanelOpen, bugReportText,
   ]);
 }
@@ -174,7 +183,7 @@ function stateScreen(title, ...kids) {
 }
 
 function loadingScreen(text) {
-  return stateScreen(null, el('div', { class: 'jf-spinner' }, blob(0)), el('p', {}, text));
+  return stateScreen(null, el('div', { class: 'jf-spinner' }, propHat(0)), el('p', {}, text));
 }
 
 const homeLink = (label, primary) => el('a', { href: './index.html', class: primary ? 'jf-btn jf-btn-primary' : 'jf-btn' }, label);
@@ -285,7 +294,7 @@ function setTaught(id) { try { sessionStorage.setItem(TAUGHT_KEY, JSON.stringify
 
 function showLesson(gameId, last, onDone) {
   closeLesson();
-  lesson = playLesson(gameId, { players: room.players, last, onDone: () => { setTaught(gameId); onDone(); } });
+  lesson = playLesson(gameId, { getPlayers: () => room.players, code: room.code, last, onDone: () => { setTaught(gameId); onDone(); } });
 }
 function closeLesson() { if (lesson) { const l = lesson; lesson = null; l.close(); } }
 

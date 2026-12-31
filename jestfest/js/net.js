@@ -420,6 +420,8 @@ export class RoomSocket extends EventTarget {
   action(action, fields = {}) { return this.send('action', { action, ...fields }); }
   /** `step` names the screen the button was on, so a double tap can't skip the next one. */
   advance(step) { return this.send('advance', typeof step === 'number' ? { step } : {}); }
+  /** Pick a character: kind 'cat' or 'mouth'. */
+  look(kind, id) { return this.send('look', { kind, id }); }
   start(gameId) { return this.send('start', { gameId }); }
   endGame() { return this.send('endgame', {}); }
   endRoom() { return this.send('endroom', {}); }
