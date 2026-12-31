@@ -16,9 +16,13 @@
 .tt-top{display:grid; grid-template-columns:calc(var(--u)*17) minmax(0,1fr); align-items:center; gap:calc(var(--u)*2.6);}
 .tt-host svg{width:100%; height:auto; overflow:visible; animation:tt-talk .28s ease-in-out 9 alternate;}
 @keyframes tt-talk{to{transform:scale(1.03,.8);}}
-.tt[data-lesson="fish-and-slips"] .tt-host svg{animation:tt-wag .3s ease-in-out 9 alternate;}
+.tt[data-lesson="fish-and-slips"] .tt-host svg{display:block; width:auto; height:calc(var(--u)*13.2); margin:0 auto; animation:tt-wag .3s ease-in-out 9 alternate;}
 @keyframes tt-wag{from{transform:rotate(-3deg);} to{transform:rotate(4deg) translateY(-3%);}}
 .tt-host .pp-prop{animation-duration:.5s;}
+/* The fish's mouth flaps while it talks, then rests open. */
+.fh-open{animation:tt-flap .36s steps(1) 7;}
+.fh-shut{opacity:0; animation:tt-flap .36s steps(1) .18s 7;}
+@keyframes tt-flap{0%{opacity:1;} 50%,100%{opacity:0;}}
 .tt-say{position:relative; border-radius:calc(var(--u)*3); padding:calc(var(--u)*1.5) calc(var(--u)*2.8) calc(var(--u)*1.7); min-height:calc(var(--u)*12); display:flex; flex-direction:column; justify-content:center;}
 .tt-say::before{ /* speech bubble tail, pointing at the host */
   content:""; position:absolute; left:calc(var(--u)*-1.75); top:50%; width:calc(var(--u)*2.4); height:calc(var(--u)*2.4); margin-top:calc(var(--u)*-1.2);

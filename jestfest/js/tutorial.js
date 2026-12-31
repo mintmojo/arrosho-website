@@ -8,7 +8,7 @@
 // If a rule or a score changes there, change it here too.
 
 import { el } from './el.js';
-import { fish, bigMouth } from './party.js';
+import { fish, bigMouth, hostFish } from './party.js';
 import { boat, catOf } from './cats.js';
 import { picture } from './slips.js';
 import { mouth, mouthOf } from './mouths.js';
@@ -102,7 +102,7 @@ const LESSONS = {
   'fish-and-slips': {
     title: 'Fish and Slips',
     who: (code, people, id) => { const me = catOf(code, people, id); return (opts) => boat(me, opts); },
-    host: () => fish('', GOLD, { hat: true, right: true }), // facing what it's saying
+    host: hostFish,
     steps: [
       { say: 'Everyone starts with 10 fish. That’s your Haul.', ms: 5500,
         scene: (cast) => row(...cast.slice(0, 4).map((p, i) => person({ ...p, haul: 10 }, 0.3 + i * 0.35, el('div', { class: 'tt-ten' }, '10')))) },

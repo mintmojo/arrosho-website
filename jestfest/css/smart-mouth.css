@@ -67,7 +67,7 @@ body.jf-display[data-game="kwiplash"] .jf-ingame-mount{max-width:none; min-heigh
 .sm-tv .sm-prompt{font-size:calc(var(--u)*4.7); padding:0 calc(var(--u)*2);}
 .sm-tv .sm-prompt[data-len="long"]{font-size:calc(var(--u)*3.7);}
 .sm-tv .sm-prompt[data-len="huge"]{font-size:calc(var(--u)*3.1);}
-.sm-tv .sm-mouth{border-width:calc(var(--u)*2); border-radius:46% / 40% 40% 24% 24%;}
+.sm-tv .sm-mouth{border-width:calc(var(--u)*2); border-radius:46% / 40% 40% 24% 24%; box-shadow:0 0 0 calc(var(--u)*.55) var(--sm-ink), inset 0 0 0 calc(var(--u)*.5) var(--sm-ink);}
 .sm-tv .sm-tongue{left:13%; right:13%; bottom:0; height:30%;}
 .sm-tv .sm-mouth[data-kind="center"] .sm-tongue{height:19%;}
 .sm-tv .sm-tooth[data-countdown]{font-size:calc(var(--u)*7.4); padding-bottom:calc(var(--u)*.2);}
@@ -120,7 +120,7 @@ body.jf-controller[data-game="kwiplash"] .jf-controller-body > div{flex:1; displ
 .sm-ph .sm-tooth[data-countdown]{--wob:1deg; font-size:44px; padding-bottom:4px;}
 .sm-ph .sm-prompt{font-size:31px; text-align:center; padding:0 4px;}
 .sm-ph .sm-prompt[data-len="long"]{font-size:26px;} .sm-ph .sm-prompt[data-len="huge"]{font-size:22px;}
-.sm-ph .sm-mouth{flex:1; border-width:14px; border-radius:46% / 84px; padding:98px 14px 84px; display:flex; flex-direction:column; gap:12px;}
+.sm-ph .sm-mouth{flex:1; border-width:14px; border-radius:46% / 84px; box-shadow:0 0 0 4px var(--sm-ink); padding:98px 14px 84px; display:flex; flex-direction:column; gap:12px;}
 .sm-ph .sm-tongue{left:12%; right:12%; bottom:0; height:92px;}
 .sm-ph .sm-bubble{border-radius:28px; padding:16px 18px; font-size:21px; line-height:1.15; font-weight:800; width:100%;}
 .sm-ph .sm-letter{font-size:32px; display:block; margin-bottom:4px;}
