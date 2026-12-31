@@ -24,8 +24,8 @@ index.html        landing: hero, Host Game, Enter Code, offline section
 display.html      the shared screen (the "Display" role)
 controller.html   a player's phone (the "Controller" role)
 manifest.webmanifest, sw.js, icons/    PWA shell
-css/     tokens.css (ported Arrosho design system), base.css, landing.css,
-         display.css, controller.css
+css/     tokens.css (Jest Fest's own colors and fonts), base.css, landing.css,
+         display.css, controller.css, plus one file per game with its own look
 js/      config.js  RELAY_URL — the one line to edit after deploying
          net.js     WebSocket client: reconnect w/ backoff, token, 25s ping
          el.js      DOM helper; used instead of innerHTML everywhere

@@ -109,7 +109,9 @@ body.jf-display[data-game="kwiplash"] .jf-ingame-mount{max-width:none; min-heigh
 /* ---------- phones ---------- */
 body.jf-controller[data-game="kwiplash"] .jf-controller-shell{padding-left:14px; padding-right:14px;}
 body.jf-controller[data-game="kwiplash"] .jf-controller-header{margin-bottom:10px; padding:0 6px;}
-body.jf-controller[data-game="kwiplash"] .jf-room-tag{color:var(--sm-ink);}
+body.jf-controller[data-game="kwiplash"] .jf-room-tag{background:var(--sm-ink); color:#fff;}
+body.jf-controller[data-game="kwiplash"] .pp-logo{padding:3px 8px 4px;}
+body.jf-controller[data-game="kwiplash"] .pp-logo img{width:50px;}
 body.jf-controller[data-game="kwiplash"] .jf-controller-body > div{flex:1; display:flex; flex-direction:column;}
 .sm-ph{flex:1; display:flex; flex-direction:column; gap:10px;}
 .sm-ph .sm-top{text-align:center; padding:0 6px; font-size:17px;}

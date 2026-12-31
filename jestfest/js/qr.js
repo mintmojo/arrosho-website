@@ -1374,7 +1374,7 @@ export default qrcode;
  * @returns {SVGSVGElement}
  */
 export function renderQR(text, opts = {}) {
-  const { moduleSize = 6, margin = 3, dark = '#1B1F0A', light = '#E6E8E4' } = opts;
+  const { moduleSize = 6, margin = 3, dark = '#141414', light = '#FFFFFF' } = opts;
   const q = qrcode(0, 'M');
   q.addData(text, 'Byte');
   q.make();

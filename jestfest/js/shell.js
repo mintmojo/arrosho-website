@@ -99,9 +99,9 @@ function missingRendererNode(game, gameId, side, view) {
   const detail = !gameId
     ? 'The relay did not say which game is running.'
     : `No ${side} renderer for the "${view}" screen.`;
-  return el('div', { class: 'jf-game-missing' },
-    el('p', {}, `${title} can't be shown.`),
-    el('p', { class: 'jf-muted', style: { fontSize: '13px', marginTop: '6px' } }, detail)
+  return el('div', { class: 'jf-game-missing pp-card' },
+    el('p', { class: 'pp-title' }, `${title} can't be shown.`),
+    el('p', {}, detail)
   );
 }
 
@@ -147,7 +147,7 @@ function startCountdown(node, endsAt) {
     const msLeft = Math.max(0, endsAt - serverNow());
     const secs = String(Math.ceil(msLeft / 1000));
     if (node.textContent !== secs) node.textContent = secs;
-    const box = node.closest('[data-countdown], .kw-countdown');
+    const box = node.closest('[data-countdown]');
     if (box) box.dataset.urgent = String(msLeft <= 10000);
     if (msLeft > 0) raf = requestAnimationFrame(tick);
   };

@@ -1,0 +1,108 @@
+/* Jest Fest: the how-to-play lessons (js/tutorial.js). TV only, sized in --u. */
+
+.tt{position:fixed; inset:0; z-index:50; overflow:hidden; background:var(--blue); outline:none; animation:tt-fade .25s ease;}
+@keyframes tt-fade{from{opacity:0;}}
+.tt::before{
+  content:""; position:absolute; left:50%; top:54%; width:240vmax; height:240vmax; margin:-120vmax 0 0 -120vmax; animation:pp-turn 160s linear infinite;
+  background:repeating-conic-gradient(from -11.25deg, #FF7A45 0 22.5deg, #FF9460 0 45deg);
+}
+.tt[data-lesson="fish-and-slips"]::before{background:repeating-conic-gradient(from -11.25deg, #2FA8F0 0 22.5deg, #1F4FE0 0 45deg);}
+.tt-inner{
+  position:relative; height:100%; max-width:calc(var(--u)*110); margin:0 auto; padding:calc(var(--u)*2) calc(var(--u)*3.5) calc(var(--u)*1.8);
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:calc(var(--u)*1.2); font-size:calc(var(--u)*2);
+}
+
+/* the host and what they're saying */
+.tt-top{display:grid; grid-template-columns:calc(var(--u)*17) minmax(0,1fr); align-items:center; gap:calc(var(--u)*2.6);}
+.tt-host svg{width:100%; height:auto; overflow:visible; animation:tt-talk .28s ease-in-out 9 alternate;}
+@keyframes tt-talk{to{transform:scale(1.03,.8);}}
+.tt[data-lesson="fish-and-slips"] .tt-host svg{animation:tt-wag .3s ease-in-out 9 alternate;}
+@keyframes tt-wag{from{transform:rotate(-3deg);} to{transform:rotate(4deg) translateY(-3%);}}
+.tt-host .pp-prop{animation-duration:.5s;}
+.tt-say{position:relative; border-radius:calc(var(--u)*3); padding:calc(var(--u)*1.5) calc(var(--u)*2.8) calc(var(--u)*1.7); min-height:calc(var(--u)*12); display:flex; flex-direction:column; justify-content:center;}
+.tt-say::before{ /* speech bubble tail, pointing at the host */
+  content:""; position:absolute; left:calc(var(--u)*-1.75); top:50%; width:calc(var(--u)*2.4); height:calc(var(--u)*2.4); margin-top:calc(var(--u)*-1.2);
+  background:#fff; border:solid var(--ink); border-width:0 0 var(--edge) var(--edge); transform:rotate(45deg);
+}
+.tt-say .pp-title{font-size:calc(var(--u)*3.6); line-height:1.08;}
+.tt-sub{font-size:calc(var(--u)*2.2); font-weight:600; line-height:1.2; margin-top:calc(var(--u)*.5);}
+
+/* bottom bar */
+.tt-foot{display:flex; align-items:center; gap:calc(var(--u)*1.4);}
+.tt .jf-btn{font-size:calc(var(--u)*2.1); padding:calc(var(--u)*.7) calc(var(--u)*2.6); min-height:0; border-width:calc(var(--u)*.4); box-shadow:0 calc(var(--u)*.5) 0 var(--ink);}
+.tt-dots{flex:1; display:flex; gap:calc(var(--u)*.8);}
+.tt-dots i{position:relative; overflow:hidden; width:calc(var(--u)*4.6); height:calc(var(--u)*1.3); border-radius:99px; background:#fff; border:calc(var(--u)*.3) solid var(--ink);}
+.tt-dots i[data-on]:not([data-on=""])::after{content:""; position:absolute; inset:0; background:var(--ink); transform-origin:0 50%;}
+.tt-dots i[data-on="now"]::after{animation:tt-fill var(--ms) linear;}
+@keyframes tt-fill{from{transform:scaleX(0);}}
+
+/* scenes */
+.tt-scene{min-height:0; display:grid; place-items:center;}
+.tt-row{display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*3);}
+.tt-stack{display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*1.6);}
+.tt-pop{animation:tt-pop .45s cubic-bezier(.2,1.5,.5,1) var(--d,0s) backwards;}
+@keyframes tt-pop{from{opacity:0; transform:scale(.4) translateY(30%);}}
+
+.tt-face{width:calc(var(--u)*11); flex-shrink:0; overflow:hidden;}
+.tt-person{display:flex; flex-direction:column; align-items:center; width:calc(var(--u)*17);}
+.tt-person b,.tt-haul b{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.tt-person > b{background:var(--ink); color:#fff; border-radius:calc(var(--u)*1); padding:.2em .8em .28em; font-size:calc(var(--u)*2.2); margin-top:calc(var(--u)*-1); position:relative; min-width:calc(var(--u)*12); text-align:center;}
+.tt-ten{background:#fff; border:calc(var(--u)*.45) solid var(--ink); border-radius:99px; font-family:var(--loud); font-size:calc(var(--u)*3.4); line-height:1; padding:.18em .6em .24em; margin-bottom:calc(var(--u)*.4);}
+.tt-prize{background:var(--yellow); border:calc(var(--u)*.5) solid var(--ink); border-radius:99px; box-shadow:0 calc(var(--u)*.6) 0 var(--ink); font-family:var(--loud); font-size:calc(var(--u)*3.4); line-height:1; padding:.35em .9em .42em; white-space:nowrap; margin-bottom:calc(var(--u)*1);}
+
+.tt-phone{
+  width:calc(var(--u)*24); background:#fff; border:calc(var(--u)*1) solid var(--ink); border-radius:calc(var(--u)*3.4); padding:calc(var(--u)*2.2) calc(var(--u)*1.6) calc(var(--u)*2);
+  display:grid; gap:calc(var(--u)*1.2); text-align:center;
+}
+.tt-q{font-family:var(--loud); font-size:calc(var(--u)*2.3); line-height:1.1;}
+.tt-box{border:calc(var(--u)*.4) solid var(--ink); border-radius:calc(var(--u)*1.4); background:var(--tint); padding:.5em .6em; font-size:calc(var(--u)*2.4); font-weight:700; min-height:calc(var(--u)*6); display:grid; place-items:center;}
+.tt-num{font-family:var(--loud); font-weight:400; font-size:calc(var(--u)*4.6); line-height:1; padding:.2em;}
+.tt-type{white-space:nowrap; animation:tt-type 1.1s steps(13) var(--d) backwards;}
+@keyframes tt-type{from{clip-path:inset(0 100% 0 0);} to{clip-path:inset(0 0 0 0);}}
+.tt-lock{background:var(--yellow); border:calc(var(--u)*.4) solid var(--ink); border-radius:99px; font-weight:700; font-size:calc(var(--u)*2); padding:.5em; box-shadow:0 calc(var(--u)*.4) 0 var(--ink); animation:tt-press .4s ease var(--d);}
+@keyframes tt-press{50%{transform:translateY(calc(var(--u)*.4)) scale(.95); box-shadow:none;}}
+
+.tt-prompt{border-radius:calc(var(--u)*2.2); padding:.45em 1.2em .55em; font-family:var(--loud); font-size:calc(var(--u)*2.8); line-height:1.1; text-align:center;}
+.tt-answer{
+  width:calc(var(--u)*34); height:calc(var(--u)*13); display:flex; align-items:center; gap:calc(var(--u)*1.4); background:#fff; border:var(--edge) solid var(--ink); box-shadow:0 var(--lift) 0 var(--ink);
+  padding:0 calc(var(--u)*3); font-size:calc(var(--u)*3); font-weight:700; line-height:1.05; overflow:hidden;
+}
+.tt-answer .tt-face{width:calc(var(--u)*8.5); align-self:flex-end;}
+.tt-answer[data-side="left"]{border-radius:calc(var(--u)*7) calc(var(--u)*2.6) calc(var(--u)*2.6) calc(var(--u)*7);}
+.tt-answer[data-side="right"]{border-radius:calc(var(--u)*2.6) calc(var(--u)*7) calc(var(--u)*7) calc(var(--u)*2.6); flex-direction:row-reverse; text-align:right;}
+.tt .fs-vs{width:calc(var(--u)*10); height:calc(var(--u)*10); font-size:calc(var(--u)*4); margin:0 calc(var(--u)*-4.8); z-index:1;}
+.tt-stack .tt-row{gap:calc(var(--u)*1.2);}
+.tt-stack .tt-person{width:calc(var(--u)*7.6);} .tt-stack .tt-person .tt-face{width:calc(var(--u)*7);} .tt-stack .tt-person > b{font-size:calc(var(--u)*1.6); margin-top:calc(var(--u)*-.6); min-width:calc(var(--u)*7.6); padding-left:.4em; padding-right:.4em;}
+.tt-points{font-family:var(--loud); font-size:calc(var(--u)*4); line-height:1; background:var(--ink); color:var(--yellow); border-radius:99px; padding:.22em .7em .3em;}
+.tt-medal{
+  width:calc(var(--u)*19); height:calc(var(--u)*19); border-radius:50%; border:calc(var(--u)*.9) solid var(--ink); box-shadow:0 calc(var(--u)*.9) 0 var(--ink);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:calc(var(--u)*2.6); font-weight:700; line-height:1.1;
+}
+.tt-medal b{font-family:var(--loud); font-weight:400; font-size:calc(var(--u)*6); line-height:1;}
+
+.tt-market{display:flex; flex-direction:column; align-items:center;} .tt-market .pp-fish{width:calc(var(--u)*32); height:auto;}
+.tt-market .pp-pill{font-size:calc(var(--u)*2.2);}
+.tt-cast{display:flex; flex-direction:column; align-items:center; width:calc(var(--u)*25);}
+.tt-cast .pp-pill{font-size:calc(var(--u)*2.2); max-width:100%; position:relative;} .tt-cast .pp-pill span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .tt-cast em{font-style:normal; color:var(--yellow); flex-shrink:0;}
+.tt-fishes{position:relative; width:100%;}
+.tt-fishes svg{width:100%; height:auto;}
+/* the second fish is the outcome: it replaces the first one at --then */
+.tt-fishes svg + svg{position:absolute; inset:0; animation:tt-appear .01s linear var(--then) backwards;}
+@keyframes tt-appear{from{opacity:0;}}
+.tt-cast[data-end="won"] .tt-fishes{animation:tt-win .6s cubic-bezier(.2,1.6,.5,1) var(--then) both;}
+@keyframes tt-win{to{transform:scale(1.14);}}
+.tt-cast[data-end="out"] .tt-fishes{animation:tt-sink .6s ease var(--then) both;}
+@keyframes tt-sink{30%{transform:translateY(-12%) rotate(-10deg);} to{transform:scale(.88);}}
+.tt-cast[data-end="out"] .tt-fishes svg:first-child{opacity:0; animation:tt-old .01s linear var(--then) backwards;}
+.tt-stack .tt-cast{width:calc(var(--u)*22);}
+
+.tt-haul{display:flex; align-items:center; gap:calc(var(--u)*1.6); background:#fff; border:var(--edge) solid var(--ink); border-radius:calc(var(--u)*3); box-shadow:0 var(--lift) 0 var(--ink); padding:calc(var(--u)*1.2) calc(var(--u)*2.2) 0; width:calc(var(--u)*39); overflow:hidden;}
+.tt-haul > div:last-child{min-width:0; padding-bottom:calc(var(--u)*1.2);}
+.tt-haul b{display:block; font-size:calc(var(--u)*2.4);}
+.tt-haul .tt-face{align-self:flex-end;}
+.tt-count{display:grid; grid-template-columns:auto auto; justify-content:start; align-items:baseline; font-family:var(--loud); font-size:calc(var(--u)*6); line-height:1;}
+.tt-count span{grid-area:1/1;} .tt-count small{font-family:var(--plain); font-weight:700; font-size:.4em; margin-left:.35em;}
+.tt-old{opacity:0; animation:tt-old .15s linear var(--d) backwards;} @keyframes tt-old{from{opacity:1;}}
+.tt-new{animation:tt-pop .45s cubic-bezier(.2,1.5,.5,1) var(--d) backwards;}
+.tt-note{display:inline-block; font-size:calc(var(--u)*2); font-weight:700; background:var(--yellow); border-radius:99px; padding:.12em .7em .2em; margin-top:.3em; white-space:nowrap;}
+

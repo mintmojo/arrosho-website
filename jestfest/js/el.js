@@ -102,31 +102,3 @@ export function captureFocus(root) {
 export function clear(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
-
-// ---------------------------------------------------------------------
-// Icons
-//
-// The design system is explicit: "No emoji. Ever. No unicode pictographs
-// either." (readme.md, ICONOGRAPHY) — every glyph in this client is one of
-// these inline 24x24 stroke icons (Lucide geometry, stroke-width 2, fill
-// none, round caps/joins), never a unicode character standing in for one.
-// ---------------------------------------------------------------------
-
-const ICONS = {
-  check: () => [svgEl('polyline', { points: '20 6 9 17 4 12' })],
-  arrowRight: () => [
-    svgEl('line', { x1: '5', y1: '12', x2: '19', y2: '12' }),
-    svgEl('polyline', { points: '12 5 19 12 12 19' }),
-  ],
-};
-
-/** Builds one inline stroke icon. `name` is one of ICONS above. */
-export function icon(name, { size = 24, color = 'currentColor' } = {}) {
-  const build = ICONS[name];
-  if (!build) throw new Error(`el.js: unknown icon "${name}"`);
-  return svgEl('svg', {
-    width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
-    stroke: color, 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-    'aria-hidden': 'true',
-  }, ...build());
-}

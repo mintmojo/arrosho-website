@@ -13,26 +13,28 @@
 // one lobby panel here: code/QR/roster always visible, game picker below it.
 
 import { el, clear, captureFocus } from './el.js';
+import { blob, crowd, fish, bigMouth, logoChip } from './party.js';
 import { createRoom, RoomSocket, joinUrl, loadHostSeat, clearHostSeat } from './net.js';
 import { renderQR } from './qr.js';
+import { playLesson, hasLesson } from './tutorial.js';
 import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } from './shell.js';
 
 const GAME_LIBRARY = [
   {
     id: 'kwiplash',
     title: 'Smart Mouth',
-    blurb: 'One prompt, two answers, everyone else votes on the funnier one.',
+    blurb: 'Two answers. Funniest wins.',
     minPlayers: 3,
+    art: bigMouth,
   },
   {
     id: 'fish-and-slips',
     title: 'Fish and Slips',
-    blurb: 'Secret bids on a shared pot — one Slip can steal it outright.',
+    blurb: 'Secret bids. Steal the Market.',
     minPlayers: 2,
+    art: () => fish('?', '#FF9E7A'),
   },
 ];
-
-const AVATAR_COLORS = ['var(--jf-avatar-1)', 'var(--jf-avatar-2)', 'var(--jf-avatar-3)', 'var(--jf-avatar-4)'];
 
 const app = document.getElementById('app');
 
@@ -43,6 +45,7 @@ let connStatus = 'connecting';
 let endedReason = null;
 let relayError = null;
 let selectedGameId = null;
+let lesson = null; // the how-to-play overlay, while it's up
 let lastDisplayFrame = null;
 
 // -- host tools: Display-only score correction + bug report (PROTOCOL.md
@@ -136,6 +139,9 @@ function describeError(code) {
 // ---------------------------------------------------------------------
 
 function render({ force = false } = {}) {
+  // The lesson covers the lobby. Take it down once the game is on, or if the
+  // room has gone away underneath it.
+  if (lesson && (relayError || endedReason || connStatus === 'lost' || connStatus === 'replaced' || room.state === 'in-game')) closeLesson();
   const key = renderKey();
   if (!force && key === lastRenderKey) return;
   lastRenderKey = key;
@@ -162,46 +168,36 @@ function render({ force = false } = {}) {
 // Screens
 // ---------------------------------------------------------------------
 
-function loadingScreen(text) {
+function stateScreen(title, ...kids) {
   return el('div', { class: 'jf-state-screen' },
-    el('div', { class: 'jf-spinner' }),
-    el('p', {}, text)
-  );
+    el('div', { class: 'jf-state-card pp-card' }, title ? el('h1', { class: 'pp-title' }, title) : null, ...kids));
 }
 
+function loadingScreen(text) {
+  return stateScreen(null, el('div', { class: 'jf-spinner' }, blob(0)), el('p', {}, text));
+}
+
+const homeLink = (label, primary) => el('a', { href: './index.html', class: primary ? 'jf-btn jf-btn-primary' : 'jf-btn' }, label);
+
 function relayUnreachableScreen() {
-  return el('div', { class: 'jf-state-screen' },
-    el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '28px', textTransform: 'uppercase' } },
-      "Can't reach the relay"),
-    el('p', { style: { maxWidth: '440px', color: 'var(--text-muted)' } },
-      'Jest Fest needs its relay server running to host a game. Make sure it\'s up, then try again.'),
-    el('details', { style: { fontSize: '13px', color: 'var(--text-muted)' } },
-      el('summary', {}, 'Technical details'),
-      el('p', {}, String(relayError && relayError.message || relayError || ''))
-    ),
+  return stateScreen("Can't open a room",
+    el('p', {}, "The game server didn't answer. Check this screen's internet, then try again."),
+    el('details', {}, el('summary', {}, 'Technical details'),
+      el('p', {}, String(relayError && relayError.message || relayError || ''))),
     el('button', { class: 'jf-btn jf-btn-primary', onClick: () => { relayError = null; boot(); } }, 'Try again'),
-    el('a', { href: './index.html', class: 'jf-btn jf-btn-ghost' }, 'Back to Jest Fest')
-  );
+    homeLink('Back to Jest Fest'));
 }
 
 function lostScreen() {
-  return el('div', { class: 'jf-state-screen' },
-    el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '28px', textTransform: 'uppercase' } },
-      'Connection lost'),
-    el('p', { style: { maxWidth: '420px', color: 'var(--text-muted)' } },
-      'This screen was offline for too long, so the room has ended.'),
-    el('a', { href: './index.html', class: 'jf-btn jf-btn-primary' }, 'Host a new game')
-  );
+  return stateScreen('Connection lost',
+    el('p', {}, 'This screen was offline for too long, so the room has ended.'),
+    homeLink('Host a new game', true));
 }
 
 function replacedScreen() {
-  return el('div', { class: 'jf-state-screen' },
-    el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '28px', textTransform: 'uppercase' } },
-      'Open in another tab'),
-    el('p', { style: { maxWidth: '420px', color: 'var(--text-muted)' } },
-      `Room ${room.code} is showing in a different tab. You can close this one.`),
-    el('button', { class: 'jf-btn jf-btn-primary', onClick: () => socket.retryNow() }, 'Show it here instead')
-  );
+  return stateScreen('Open in another tab',
+    el('p', {}, `Room ${room.code} is showing in a different tab. You can close this one.`),
+    el('button', { class: 'jf-btn jf-btn-primary', onClick: () => socket.retryNow() }, 'Show it here instead'));
 }
 
 function endedScreen() {
@@ -211,23 +207,15 @@ function endedScreen() {
     explicit: 'The room was closed.',
     gone: 'This screen was offline too long, so the room ended.',
   };
-  return el('div', { class: 'jf-state-screen' },
-    el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '28px', textTransform: 'uppercase' } },
-      'Room closed'),
-    el('p', { style: { maxWidth: '420px', color: 'var(--text-muted)' } }, messages[endedReason] || messages.explicit),
-    el('a', { href: './index.html', class: 'jf-btn jf-btn-primary' }, 'Host a new game')
-  );
+  return stateScreen('Room closed',
+    el('p', {}, messages[endedReason] || messages.explicit),
+    homeLink('Host a new game', true));
 }
 
 function shellChrome(mainContent) {
   return el('div', { class: 'jf-display-shell' },
     el('header', { class: 'jf-display-header' },
-      el('span', { class: 'jf-wordmark' }, 'Jest Fest'),
-      el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-        connBannerMount(),
-        hostToolsButton()
-      )
-    ),
+      el('div', { class: 'jf-display-tools' }, connBannerMount(), hostToolsButton())),
     el('main', { class: 'jf-display-main' }, mainContent),
     hostPanelOverlay()
   );
@@ -240,105 +228,92 @@ function connBannerMount() {
 }
 
 // ---------------------------------------------------------------------
-// Lobby (code + QR + roster + BR scoreboard + game library)
+// Lobby: join card, game picker, and everyone standing along the bottom
 // ---------------------------------------------------------------------
 
+const hereNow = () => room.players.filter((p) => p.connected).length;
+
 function lobbyPanel() {
-  const url = joinUrl(room.code);
-  return el('div', { class: 'jf-lobby-panel' },
-    el('div', { class: 'jf-eyebrow', style: { marginBottom: '18px' } }, 'Jest Fest · lobby'),
-    el('div', { class: 'jf-lobby-columns' },
-      el('div', {},
-        codePanel(url),
-        el('div', { style: { marginTop: '28px' } },
-          el('div', { class: 'jf-section-title' }, `Players in the room · ${room.players.length}`),
-          rosterList()
-        )
-      ),
-      el('div', {},
-        scoreboard()
-      )
-    ),
-    el('div', { style: { marginTop: '40px' } },
-      el('div', { class: 'jf-section-title' }, 'Pick what\'s running tonight'),
-      gameLibrary()
-    )
+  const n = room.players.length;
+  return el('div', { class: 'pp-tv' },
+    el('div', { class: 'pp-bar' },
+      logoChip(),
+      n ? el('span', { class: 'pp-pill' }, `${n} ${n === 1 ? 'player' : 'players'} in`) : null,
+      anyPoints() ? el('span', { class: 'pp-pill' }, 'Numbers are Bragging Rights') : null),
+    el('div', { class: 'pp-lobby' }, codePanel(joinUrl(room.code)), gamePicker()),
+    n ? lobbyCrowd() : el('div', { class: 'pp-empty' }, el('span', { class: 'pp-pill' }, "Nobody's here yet. Get your phone out."))
   );
+}
+
+const anyPoints = () => room.players.some((p) => p.brTotal);
+
+function lobbyCrowd() {
+  const top = Math.max(...room.players.map((p) => p.brTotal || 0));
+  return crowd(room.players, {
+    chip: anyPoints() ? (p) => p.brTotal || 0 : null,
+    best: (p) => top > 0 && p.brTotal === top,
+    chipClass: 'jf-scoreboard-score',
+  });
 }
 
 function codePanel(url) {
-  return el('div', { class: 'jf-code-panel' },
-    el('div', { class: 'jf-code-hint' }, 'Players join at arrosho.com/jestfest with this code'),
-    el('div', { class: 'jf-code-value' }, room.code),
-    el('div', { class: 'jf-qr-wrap' }, renderQR(url))
-  );
+  return el('div', { class: 'jf-code-panel pp-card' },
+    el('div', { class: 'jf-qr-wrap' }, renderQR(url)),
+    el('div', {},
+      el('h1', { class: 'pp-title' }, 'Scan to play'),
+      el('p', {}, 'Or go to ', el('b', {}, 'arrosho.com/jestfest'), ' and type'),
+      el('div', { class: 'jf-code-value', dataset: { wide: String(room.code.replace(/[^WMNQ]/g, '').length > 1) } }, room.code)));
 }
 
-function rosterList() {
-  if (!room.players.length) {
-    return el('p', { class: 'jf-muted', style: { fontSize: '14px' } }, 'Waiting for players to scan the code…');
-  }
-  return el('div', { class: 'jf-roster' },
-    room.players.map((p, i) => el('div', { class: 'jf-roster-item', dataset: { connected: String(p.connected) } },
-      el('div', { class: 'jf-avatar', style: { background: AVATAR_COLORS[i % AVATAR_COLORS.length] } },
-        (p.name || '?').slice(0, 1).toUpperCase()),
-      el('span', { class: 'jf-roster-name' }, p.name),
-      el('span', { class: 'jf-roster-dot' })
-    ))
-  );
+function gamePicker() {
+  const game = GAME_LIBRARY.find((g) => g.id === selectedGameId);
+  const enough = !!game && hereNow() >= game.minPlayers;
+  return el('div', { class: 'jf-picker' },
+    GAME_LIBRARY.map((g) => gameCard(g)),
+    el('div', { class: 'jf-start-row' },
+      el('button', { class: 'jf-btn jf-start', disabled: !enough, onClick: startSelected },
+        !game ? 'Pick a game' : enough ? `Start ${game.title}` : `${game.title} needs ${game.minPlayers} players`),
+      game && hasLesson(game.id) ? el('button', { class: 'jf-btn', onClick: () => showLesson(game.id, 'Got it', closeLesson) }, 'How to play') : null));
 }
 
-function scoreboard() {
-  const sorted = [...room.players].sort((a, b) => (b.brTotal || 0) - (a.brTotal || 0));
-  return el('div', {},
-    el('div', { class: 'jf-section-title' }, 'Bragging Rights'),
-    sorted.length
-      ? el('div', { class: 'jf-scoreboard' },
-          sorted.map((p, i) => el('div', { class: 'jf-scoreboard-row', dataset: { rank: String(i + 1) } },
-            el('span', { class: 'jf-scoreboard-rank' }, String(i + 1)),
-            el('span', { class: 'jf-scoreboard-name' }, p.name),
-            el('span', { class: 'jf-scoreboard-score' }, String(p.brTotal || 0))
-          ))
-        )
-      : el('p', { class: 'jf-muted', style: { fontSize: '14px' } }, 'Scores appear here once a game finishes.')
-  );
-}
+// The first time a game is started in a night, the lesson plays first and then
+// goes straight into it. After that, Start just starts, and the lesson stays
+// available from "How to play".
+const TAUGHT_KEY = 'jestfest:taught';
+function taught() { try { return JSON.parse(sessionStorage.getItem(TAUGHT_KEY)) || []; } catch { return []; } }
+function setTaught(id) { try { sessionStorage.setItem(TAUGHT_KEY, JSON.stringify([...new Set([...taught(), id])])); } catch { /* private mode: it just plays again */ } }
 
-function gameLibrary() {
-  return el('div', {},
-    el('div', { class: 'jf-library-grid' },
-      GAME_LIBRARY.map((g) => gameCard(g))
-    ),
-    selectedGameId ? startRow() : null
-  );
+function showLesson(gameId, last, onDone) {
+  closeLesson();
+  lesson = playLesson(gameId, { players: room.players, last, onDone: () => { setTaught(gameId); onDone(); } });
+}
+function closeLesson() { if (lesson) { const l = lesson; lesson = null; l.close(); } }
+
+function startSelected() {
+  const id = selectedGameId;
+  if (!socket || lesson) return;
+  if (!hasLesson(id) || taught().includes(id)) { socket.start(id); return; }
+  showLesson(id, "Let's play", () => {
+    socket.start(id);
+    // Normally the room going in-game takes it down. If the start was refused
+    // (someone left, or the Wi-Fi blinked), don't leave the TV stuck on it.
+    const mine = lesson;
+    setTimeout(() => { if (lesson && lesson === mine) closeLesson(); }, 3000);
+  });
 }
 
 function gameCard(g) {
-  const selected = g.id === selectedGameId;
-  const here = room.players.filter((p) => p.connected).length;
-  const enough = here >= g.minPlayers;
+  const here = hereNow();
   return el('button', {
-    class: 'jf-game-card',
-    'aria-pressed': String(selected),
+    class: 'jf-game-card pp-card',
+    'aria-pressed': String(g.id === selectedGameId),
     onClick: () => { selectedGameId = g.id; render(); },
   },
-    el('h3', {}, g.title),
-    el('p', {}, g.blurb),
-    el('span', { class: 'jf-game-min' },
-      enough ? `Needs ${g.minPlayers}+ players` : `Needs ${g.minPlayers}+ players, ${here} here so far`)
-  );
-}
-
-function startRow() {
-  const game = GAME_LIBRARY.find((g) => g.id === selectedGameId);
-  const enough = room.players.filter((p) => p.connected).length >= (game ? game.minPlayers : 1);
-  return el('div', { class: 'jf-start-row' },
-    el('button', {
-      class: 'jf-btn jf-btn-primary jf-btn-block',
-      disabled: !enough,
-      onClick: () => socket && socket.start(selectedGameId),
-    }, enough ? `Start ${game.title}` : `Need ${game.minPlayers}+ players to start ${game.title}`)
-  );
+    g.art(),
+    el('div', {},
+      el('h3', { class: 'pp-title' }, g.title),
+      el('p', {}, g.blurb),
+      el('span', { class: 'jf-game-min' }, here >= g.minPlayers ? `${g.minPlayers} or more players` : `${g.minPlayers} or more players, ${here} here so far`)));
 }
 
 // ---------------------------------------------------------------------
@@ -385,8 +360,7 @@ function extractGameScores(gameId, frame) {
 
 function hostToolsButton() {
   return el('button', {
-    class: 'jf-btn jf-btn-ghost',
-    style: { padding: '6px 10px', fontSize: '11.5px' },
+    class: 'jf-btn jf-btn-small',
     onClick: () => { hostPanelOpen = !hostPanelOpen; bugReportText = null; render(); },
   }, hostPanelOpen ? 'Close host tools' : 'Host tools');
 }
@@ -396,66 +370,41 @@ function hostPanelOverlay() {
   const gameScores = room.state === 'in-game' ? extractGameScores(room.currentGame, lastDisplayFrame) : null;
   return el('div', {
     class: 'jf-host-overlay',
-    style: {
-      position: 'fixed', inset: '0', background: 'rgba(18,20,10,0.6)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: '60', padding: '20px',
-    },
     onClick: (e) => { if (e.target === e.currentTarget) { hostPanelOpen = false; render(); } },
   },
-    el('div', {
-      style: {
-        width: '100%', maxWidth: '480px', maxHeight: '86vh', overflow: 'auto',
-        background: 'var(--gradient-dark)', color: 'var(--text-on-dark)',
-        border: '1px solid var(--border-inset)', borderRadius: 'var(--radius-card)', padding: '28px',
-      },
-    },
-      el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' } },
-        el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '22px', textTransform: 'uppercase' } }, 'Host tools'),
-        el('button', { class: 'jf-btn jf-btn-ghost', onClick: () => { hostPanelOpen = false; render(); } }, 'Close')
-      ),
-      el('p', { style: { fontSize: '12.5px', color: 'var(--text-on-dark-muted)', marginTop: '-10px', marginBottom: '20px' } },
-        'Only visible on this screen — players never see this panel.'),
+    el('div', { class: 'jf-host-panel pp-card' },
+      el('div', { class: 'jf-host-top' },
+        el('h2', { class: 'pp-title' }, 'Host tools'),
+        el('button', { class: 'jf-btn jf-btn-small', onClick: () => { hostPanelOpen = false; render(); } }, 'Close')),
+      el('p', {}, 'Only this screen shows these.'),
 
-      el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '22px' } },
+      el('div', { class: 'jf-host-buttons' },
         room.state === 'in-game' ? confirmButton('End this game', 'Tap again to end it', () => socket.endGame()) : null,
-        confirmButton('Close the room', 'Tap again to close it', () => socket.endRoom())
-      ),
+        confirmButton('Close the room', 'Tap again to close it', () => socket.endRoom())),
 
-      el('div', { class: 'jf-section-title' }, 'Bragging Rights'),
+      el('h3', {}, 'Fix Bragging Rights'),
       brEditorRows(),
 
-      el('div', { style: { marginTop: '22px' } },
-        el('div', { class: 'jf-section-title' }, gameScores ? `This game (${gameScores.label})` : "This game's score"),
-        gameScores
-          ? gameScoreEditorRows(gameScores)
-          : el('p', { style: { fontSize: '12.5px', color: 'var(--text-on-dark-muted)' } },
-              room.state === 'in-game'
-                ? 'Not visible on the current screen — check back during a results/standings screen.'
-                : 'Start a game to correct its own score.')
-      ),
+      el('h3', {}, gameScores ? `Fix this game (${gameScores.label})` : "Fix this game's score"),
+      gameScores
+        ? gameScoreEditorRows(gameScores)
+        : el('p', {}, room.state === 'in-game'
+            ? "This screen doesn't show scores. Try again on the results."
+            : 'Start a game first.'),
 
-      el('div', { style: { marginTop: '24px' } },
-        el('div', { class: 'jf-section-title' }, 'Report a bug'),
-        el('textarea', {
-          class: 'jf-field', rows: 3, placeholder: 'What went wrong? (optional)',
-          value: bugNote, onInput: (e) => { bugNote = e.target.value; },
-          dataset: { jfFocus: 'host-bug-note' },
-          style: { width: '100%', resize: 'vertical', boxSizing: 'border-box' },
-        }),
-        el('button', { class: 'jf-btn jf-btn-primary', style: { marginTop: '10px' }, onClick: copyBugReport },
-          'Copy bug report'),
-        bugReportText
-          ? el('div', { style: { marginTop: '10px' } },
-              el('p', { style: { fontSize: '12px', color: 'var(--text-on-dark-muted)', marginBottom: '6px' } },
-                "Clipboard copy didn't work here — select all the text below and copy it by hand."),
-              el('textarea', {
-                class: 'jf-field', rows: 6, readOnly: true, value: bugReportText,
-                style: { width: '100%', fontSize: '11px', fontFamily: 'monospace', boxSizing: 'border-box' },
-                onClick: (e) => e.target.select(),
-              })
-            )
-          : null
-      )
+      el('h3', {}, 'Report a bug'),
+      el('textarea', {
+        class: 'jf-field', rows: 3, placeholder: 'What went wrong? (optional)',
+        value: bugNote, onInput: (e) => { bugNote = e.target.value; },
+        dataset: { jfFocus: 'host-bug-note' },
+      }),
+      el('div', { class: 'jf-host-buttons' },
+        el('button', { class: 'jf-btn jf-btn-small jf-btn-primary', onClick: copyBugReport }, 'Copy bug report')),
+      bugReportText
+        ? el('div', {},
+            el('p', {}, "Copying didn't work here. Select all the text below and copy it by hand."),
+            el('textarea', { class: 'jf-field', rows: 6, readOnly: true, value: bugReportText, onClick: (e) => e.target.select() }))
+        : null
     )
   );
 }
@@ -463,7 +412,7 @@ function hostPanelOverlay() {
 /** Needs two taps, since both uses throw something away. */
 function confirmButton(label, confirmLabel, action) {
   const btn = el('button', {
-    class: 'jf-btn jf-btn-ghost', style: { padding: '10px 14px', fontSize: '13px' },
+    class: 'jf-btn jf-btn-small',
     onClick: () => {
       if (btn.dataset.armed) { hostPanelOpen = false; action(); render(); return; }
       btn.dataset.armed = '1';
@@ -475,9 +424,9 @@ function confirmButton(label, confirmLabel, action) {
 
 function brEditorRows() {
   if (!room.players.length) {
-    return el('p', { style: { fontSize: '12.5px', color: 'var(--text-on-dark-muted)' } }, 'No players in the room yet.');
+    return el('p', {}, 'No players in the room yet.');
   }
-  return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+  return el('div', { class: 'jf-score-rows' },
     room.players.map((p) => scoreEditRow(p.name, p.brTotal || 0, (value) => {
       socket && socket.hostAction('editBrTotal', { playerId: p.id, value });
     }, `br-${p.id}`))
@@ -485,7 +434,7 @@ function brEditorRows() {
 }
 
 function gameScoreEditorRows(gameScores) {
-  return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+  return el('div', { class: 'jf-score-rows' },
     gameScores.rows.map((p) => scoreEditRow(p.name, p.value ?? 0, (value) => {
       socket && socket.hostAction('setGameScore', { playerId: p.id, value });
     }, `game-${p.id}`))
@@ -499,16 +448,15 @@ function gameScoreEditorRows(gameScores) {
 function scoreEditRow(name, currentValue, onSave, focusKey) {
   const input = el('input', {
     class: 'jf-field', type: 'number', step: '1', value: String(currentValue),
-    style: { width: '90px', padding: '8px 10px', fontSize: '14px' },
     // Keyed per player so a rebuild mid-correction keeps the host's cursor
     // and half-typed number in the right row (captureFocus in el.js).
     dataset: { jfFocus: `score-${focusKey}` },
   });
-  return el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-    el('span', { style: { flex: '1', fontSize: '13.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, name),
+  return el('div', { class: 'jf-score-row' },
+    el('span', {}, name),
     input,
     el('button', {
-      class: 'jf-btn jf-btn-ghost', style: { padding: '8px 12px', fontSize: '12px' },
+      class: 'jf-btn jf-btn-small',
       onClick: () => {
         const v = Math.round(Number(input.value));
         if (!Number.isFinite(v)) return;
@@ -534,12 +482,12 @@ async function copyBugReport() {
     if (!navigator.clipboard) throw new Error('no clipboard API');
     await navigator.clipboard.writeText(text);
     bugReportText = null;
-    showToast({ level: 'info', text: 'Copied — paste it into a chat with Claude next time.' });
+    showToast({ level: 'info', text: 'Copied. Paste it into a chat with Claude.' });
   } catch {
     // Clipboard blocked (no permission, insecure context, older browser) —
     // fall back to a selectable textarea instead of silently failing.
     bugReportText = text;
-    showToast({ level: 'warn', text: "Couldn't copy automatically — select the text below by hand." });
+    showToast({ level: 'warn', text: "Couldn't copy it. Select the text below by hand." });
   }
   render();
 }

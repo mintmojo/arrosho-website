@@ -464,24 +464,11 @@ export default class FishAndSlips {
 
     if (slips.length === 1) {
       const slipper = slips[0];
-      // "Tariff is still calculated -- (their own bid number) - (the
-      // highest bid among everyone who didn't Slip)" -- the Slip winner is
-      // simply "the round's leader" for Tariff/Bust/cascade purposes, same
-      // machinery as a normal highest bid (see _settleLeader for why this
-      // unification is the natural reading, not a rules change).
-      // With no other cast there is nothing to measure a Toll against, so it
-      // is 0 -- same ruling as the sole survivor in _resolveRanked().
-      const secondValue = plain.length ? Math.max(...plain.map((e) => e.value)) : slipper.value;
-      // Recipient of the Slip Tariff is the highest bidder who did NOT Slip --
-      // the same player whose bid defined `secondValue`.
-      const secondEntry = plain.length
-        ? plain.reduce((best, e) => (e.value > best.value ? e : best), plain[0])
-        : null;
-      this._settleLeader(slipper.id, slipper.value, secondValue, {
-        soleSlip: slipper.id,
-        collided: [],
-        cascadeFrom: plain,
-      }, secondEntry ? secondEntry.id : null);
+      // Ethan's ruling, 2026-12-30: a lone Slip wins the Market outright. No
+      // Tariff and no Bust, however big the number written with it. This
+      // replaces the note's older "Tariff is still calculated" rule, which
+      // capsized someone who Slipped a huge number against a 9.
+      this._settleLeader(slipper.id, slipper.value, slipper.value, { soleSlip: slipper.id, collided: [] });
       return;
     }
 
@@ -612,29 +599,18 @@ export default class FishAndSlips {
       const rest = Object.entries(this.round.bids)
         .map(([id, b]) => ({ id, value: b.value, slip: b.slip }))
         .filter((e) => !e.slip && !out.has(e.id) && this.round.participantIds.includes(e.id));
-      this._resolveRanked(rest, { ...meta, soleSlip: null, cascadeFrom: [] });
+      this._resolveRanked(rest, { ...meta, soleSlip: null });
       return;
     }
-    // RESOLVED AMBIGUITY (negative Tariff on a sole Slip): the ranked path
-    // can never produce leaderValue < secondValue (a "highest" bid is never
-    // lower than a "second-highest" one by construction), but a sole Slip's
-    // own formula -- (their own bid) - (highest non-Slip bid) -- can, when
-    // the Slip is a deliberately low number played purely to auto-win. The
-    // note never addresses this case. Confirmed by Ethan 2026-08-21: a Slip
-    // still auto-wins and takes the Bank regardless of the numbers, so a
-    // Tariff that would go negative is simply floored at 0 -- no payment
-    // either direction -- rather than the Slip winner receiving a windfall
-    // equal to the gap. Worked example (bug report): A Slips 1, B (no Slip)
-    // bids 100, both start on Stash 10, Bank 10 -> Tariff floors to 0, A
-    // ends on 20 (10 - 0 + 10), B is untouched at 10.
+    // A sole survivor or a lone Slip is passed secondValue === leaderValue, so
+    // the Tariff is 0 and it can never Bust.
     const tariff = Math.max(0, leaderValue - secondValue);
     const stash = this.stashes[leaderId] ?? STARTING_STASH;
 
     if (tariff > stash) {
       // Bust: Stash resets to 10, cascade to the next bid down.
       this.stashes[leaderId] = STARTING_STASH;
-      const cascadeFrom = meta.cascadeFrom || [];
-      this._cascadeBust(leaderId, cascadeFrom, meta);
+      this._cascadeBust(leaderId, meta);
       return;
     }
 
@@ -666,28 +642,16 @@ export default class FishAndSlips {
 
   /** After a Bust, the note: "the second-highest bid becomes the new
    *  highest, a new Tariff is calculated against the next bid down, and so
-   *  on until someone can pay." `cascadeFrom` is the pool to cascade
-   *  through (the Slip winner's case starts from the non-Slip bids; the
-   *  normal case re-derives it from the current round's plain bids minus
-   *  everyone already resolved out). */
-  _cascadeBust(bustedId, cascadeFrom, meta) {
+   *  on until someone can pay." The pool is the round's plain bids minus
+   *  everyone already out, which MUST include every earlier Bust in this
+   *  cascade (`bustLog`), or a busted leader would re-enter the ranking. */
+  _cascadeBust(bustedId, meta) {
     const bustLog = (meta.bustChain || []).concat([bustedId]);
-    // `cascadeFrom` (only ever set once, on the very first cascade step out
-    // of a Slip winner -- see the sole-Slip branch of _revealAndResolve) is
-    // ALREADY the non-Slip pool with nothing extra to exclude. Every other
-    // step re-derives from the round's raw bids, and MUST exclude every
-    // previously-busted leader in this cascade (`bustLog`), not just the
-    // one that just busted -- a 3+-step cascade that only excluded the
-    // latest bust would let an earlier busted-out leader's bid re-enter the
-    // ranking on the next step.
-    const pool =
-      cascadeFrom.length > 0
-        ? cascadeFrom
-        : Object.entries(this.round.bids)
-            .map(([id, b]) => ({ id, ...b }))
-            .filter((e) => !e.slip && this.round.participantIds.includes(e.id) && !bustLog.includes(e.id) && !(meta.collided || []).includes(e.id));
+    const pool = Object.entries(this.round.bids)
+      .map(([id, b]) => ({ id, ...b }))
+      .filter((e) => !e.slip && this.round.participantIds.includes(e.id) && !bustLog.includes(e.id) && !(meta.collided || []).includes(e.id));
 
-    this._resolveRanked(pool, { ...meta, bustChain: bustLog, cascadeFrom: [] });
+    this._resolveRanked(pool, { ...meta, bustChain: bustLog });
   }
 
   _finishRoundResolved(resolution) {

@@ -8,7 +8,8 @@
 // 'status' events as a calm "Reconnecting…" banner instead of anything
 // alarming.
 
-import { el, clear, icon, captureFocus } from './el.js';
+import { el, clear, captureFocus } from './el.js';
+import { blob, seatOf, logoChip } from './party.js';
 import {
   RoomSocket, sanitizeRoomCode, isCompleteRoomCode, CODE_LENGTH,
   loadReconnect, clearReconnect, buildRoomCodeInput, rememberedSeat,
@@ -47,6 +48,7 @@ function renderKey() {
     !!socket, joinError, connStatus, endedReason, code,
     me && [me.id, me.name, me.brTotal],
     room.state, room.currentGame,
+    me && seatOf(room.players, me.id), // which character to draw
     lastControllerFrame,
   ]);
 }
@@ -154,7 +156,7 @@ function render({ force = false } = {}) {
   if (!socket) { app.appendChild(joinScreen()); restore(); return; }
   if (endedReason) { app.appendChild(shell(endedBody())); restore(); return; }
   if (connStatus === 'lost') { app.appendChild(shell(lostBody())); restore(); return; }
-  if (!me) { app.appendChild(shell(centerState('spinner', 'Joining…', ''))); restore(); return; }
+  if (!me) { app.appendChild(shell(centerState(0, 'Joining…', '', true))); restore(); return; }
   if (room.state === 'in-game' && lastControllerFrame) {
     app.appendChild(shell(inGameBody()));
     restore();
@@ -168,7 +170,7 @@ function render({ force = false } = {}) {
 function shell(bodyNode) {
   return el('div', { class: 'jf-controller-shell' },
     el('header', { class: 'jf-controller-header' },
-      el('span', { class: 'jf-wordmark' }, 'Jest Fest'),
+      logoChip(),
       el('span', { class: 'jf-room-tag' }, code ? `Room ${code}` : '')
     ),
     el('div', { class: 'jf-controller-body' }, bodyNode),
@@ -221,48 +223,40 @@ function joinScreen() {
   updateJoinButton();
 
   return el('div', { class: 'jf-controller-shell' },
-    el('header', { class: 'jf-controller-header' },
-      el('span', { class: 'jf-wordmark' }, 'Jest Fest'), el('span')),
+    el('header', { class: 'jf-controller-header' }, logoChip()),
     el('div', { class: 'jf-controller-body' },
-      el('div', { class: 'jf-join-form' },
-        el('h1', { class: 'jf-headline' }, 'Enter code'),
-        el('div', {},
-          el('label', { class: 'jf-label' }, 'Room code'),
-          codeInputs
-        ),
-        el('div', {},
-          el('label', { class: 'jf-label' }, 'Your name'),
-          nameInput
-        ),
+      el('div', { class: 'jf-join-form pp-card' },
+        el('h1', { class: 'pp-title' }, 'Join the game'),
+        el('div', {}, el('span', { class: 'jf-label' }, 'Code from the TV'), codeInputs),
+        el('label', {}, el('span', { class: 'jf-label' }, 'Your name'), nameInput),
         errorEl,
-        joinBtn
-      )
-    )
-  );
+        joinBtn)));
 }
 
 // ---------------------------------------------------------------------
 // Waiting / ended / lost / in-game bodies
 // ---------------------------------------------------------------------
 
-function centerState(kind, heading, sub) {
+/** Your character standing behind a card. */
+function centerState(seat, heading, sub, busy = false, extra = null) {
   return el('div', { class: 'jf-center-state' },
-    kind === 'spinner' ? el('div', { class: 'jf-spinner' }) : checkBadge(),
-    el('h2', {}, heading),
-    sub ? el('p', {}, sub) : null
-  );
-}
-
-function checkBadge() {
-  return el('div', { class: 'jf-check-badge' }, icon('check', { size: 26, color: 'var(--arr-black)' }));
+    el('div', { class: busy ? 'jf-me jf-spinner' : 'jf-me' }, blob(seat)),
+    el('div', { class: 'pp-card' },
+      el('h1', { class: 'pp-title' }, heading),
+      sub ? el('p', {}, sub) : null,
+      extra));
 }
 
 function waitingBody() {
   const gameTitle = GAME_TITLES[room.currentGame];
   return centerState(
-    'check',
+    me ? seatOf(room.players, me.id) : 0,
     me ? `You're in, ${me.name}` : "You're in",
-    gameTitle ? `${gameTitle} is starting…` : 'Waiting for the host to start a game…'
+    gameTitle ? `${gameTitle} is starting…` : "That's you up on the TV. Keep an eye on it.",
+    false,
+    me && me.brTotal
+      ? el('p', { class: 'jf-me-points pp-pill' }, el('span', { class: 'pp-chip' }, String(me.brTotal)), 'Bragging Rights')
+      : null
   );
 }
 
@@ -272,19 +266,14 @@ function endedBody() {
     timeout: 'This room timed out from inactivity.',
     explicit: 'The host closed the room.',
   };
-  return el('div', { class: 'jf-center-state' },
-    el('h2', {}, 'Room closed'),
-    el('p', {}, messages[endedReason] || messages.explicit),
-    el('a', { href: './index.html', class: 'jf-btn jf-btn-primary' }, 'Back to Jest Fest')
-  );
+  return centerState(me ? seatOf(room.players, me.id) : 0, 'Room closed', messages[endedReason] || messages.explicit, false,
+    el('a', { href: './index.html', class: 'jf-btn jf-btn-primary' }, 'Back to Jest Fest'));
 }
 
 function lostBody() {
-  return el('div', { class: 'jf-center-state' },
-    el('h2', {}, "Couldn't reconnect"),
-    el('p', {}, "We kept trying but couldn't get your seat back in time. The room may still be going — you can rejoin with the same code."),
-    el('button', { class: 'jf-btn jf-btn-primary', onClick: () => { socket = null; render(); } }, 'Rejoin')
-  );
+  return centerState(me ? seatOf(room.players, me.id) : 0, "Couldn't reconnect",
+    'The room may still be going. Rejoin with the same code.', false,
+    el('button', { class: 'jf-btn jf-btn-primary', onClick: () => { socket = null; render(); } }, 'Rejoin'));
 }
 
 function inGameBody() {

@@ -31,14 +31,13 @@ function oracle(bids, stash, bank) {
   if (es.length >= 3 && es.every(e => !e.slip && e.value === es[0].value)) return s;
   let pool = es.filter(e => !e.slip); const sl = es.filter(e => e.slip);
   if (sl.length > 1) sl.forEach(e => s[e.id] = 10);
-  let lead = sl.length === 1 ? sl[0] : null;
+  if (sl.length === 1) { s[sl[0].id] += bank; return s; } // a lone Slip: the whole Market, no Toll
+  let lead = null;
   for (;;) {
     let second = null;
-    if (!lead) { if (!pool.length) return s; pool.sort((a, b) => b.value - a.value); if (pool.length > 1 && pool[0].value === pool[1].value) return null; lead = pool.shift(); if (pool.length > 1 && pool[0].value === pool[1].value) return null; second = pool[0] || null; }
-    else { pool.sort((a, b) => b.value - a.value); second = pool[0] || null; if (pool.length > 1 && pool[0].value === pool[1].value) second = { ...second, tie: true }; }
+    if (!pool.length) return s; pool.sort((a, b) => b.value - a.value); if (pool.length > 1 && pool[0].value === pool[1].value) return null; lead = pool.shift(); if (pool.length > 1 && pool[0].value === pool[1].value) return null; second = pool[0] || null;
     const toll = second ? Math.max(0, lead.value - second.value) : 0;
     if (toll > s[lead.id]) { s[lead.id] = 10; lead = null; continue; }
-    if (second?.tie && toll > 0) return null;
     s[lead.id] += bank - toll; if (second && toll > 0) s[second.id] += toll; return s;
   }
 }

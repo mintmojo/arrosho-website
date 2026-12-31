@@ -11,7 +11,7 @@
 // Strategy is NETWORK-FIRST for everything, cache as fallback. Cache-first
 // would be actively harmful here: js/config.js holds RELAY_URL, and a stale
 // copy of it would point phones at a relay that no longer exists.
-const VERSION = 'arrosho-jestfest-v16';
+const VERSION = 'arrosho-jestfest-v19';
 const SHELL = VERSION + '-shell';
 
 // Must land or the app can't open at all.
@@ -27,11 +27,11 @@ const PRECACHE = [
 // so these are fetched individually and allowed to fail.
 const PRECACHE_OPTIONAL = [
   'css/tokens.css', 'css/base.css', 'css/landing.css',
-  'css/display.css', 'css/controller.css', 'css/smart-mouth.css',
-  'js/config.js', 'js/el.js', 'js/net.js', 'js/shell.js',
+  'css/display.css', 'css/controller.css', 'css/smart-mouth.css', 'css/fish-and-slips.css', 'css/tutorial.css',
+  'js/config.js', 'js/el.js', 'js/party.js', 'js/tutorial.js', 'js/net.js', 'js/shell.js',
   'js/display.js', 'js/controller.js', 'js/qr.js',
   'games/kwiplash.js', 'games/fish-and-slips.js',
-  'icons/favicon.svg',
+  'icons/logo.svg', 'icons/favicon.svg',
   'icons/icon-192.png', 'icons/icon-512.png',
   'icons/maskable-192.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png'
@@ -50,8 +50,10 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    // Caches are shared by every app on arrosho.com: only clear our own, or
+    // updating Jest Fest wipes the offline copies of mahjong and the stopwatch.
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== SHELL).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith('arrosho-jestfest') && k !== SHELL).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });

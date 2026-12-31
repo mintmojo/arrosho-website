@@ -1,58 +1,33 @@
-/* Jest Fest — controller.html only.
-   Targets a phone in portrait: single column, large tap targets, safe-area
-   aware (this is meant to be added to the home screen). */
+/* Jest Fest: controller.html (phones). One column, big targets, safe areas. */
 
-html, body.jf-controller{height:100%;}
-body.jf-controller{
-  background:var(--surface-olive); color:var(--text-on-dark);
-  min-height:100vh; min-height:100dvh;
-}
-
+body.jf-controller{--edge:5px; --lift:7px;}
 .jf-controller-shell{
-  min-height:100vh; min-height:100dvh; max-width:520px; margin:0 auto;
-  display:flex; flex-direction:column;
-  padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));
+  min-height:100vh; min-height:100dvh; max-width:520px; margin:0 auto; display:flex; flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));
 }
-
-.jf-controller-header{
-  display:flex; align-items:center; justify-content:space-between; margin-bottom:28px;
-}
-.jf-controller-header .jf-room-tag{
-  font-size:12.5px; color:var(--text-on-dark-muted); font-weight:600;
-}
-
+.jf-controller-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+.jf-room-tag{background:var(--ink); color:#fff; font-size:17px; font-weight:700; border-radius:999px; padding:7px 15px;}
+.jf-room-tag:empty{display:none;}
 .jf-controller-body{flex:1; display:flex; flex-direction:column;}
+.jf-controller-footer:not(:empty){padding-top:12px; text-align:center;}
 
-/* join form */
-.jf-join-form{display:flex; flex-direction:column; gap:22px;}
-.jf-join-form .jf-headline{
-  font-family:var(--font-display); font-weight:400; font-size:30px;
-  text-transform:uppercase; line-height:1.05;
-}
-.jf-join-form .jf-code-input input{width:100%; height:64px; font-size:28px;}
-.jf-join-form .jf-code-input{max-width:280px;}
+.jf-join-form{padding:20px 20px 24px; display:grid; gap:16px;}
+.jf-join-form .pp-title{font-size:38px;}
 
-/* centered states: waiting / connecting / reconnecting / ended */
-.jf-center-state{
-  flex:1; display:flex; flex-direction:column; align-items:center;
-  justify-content:center; text-align:center; gap:16px; padding:40px 8px;
-}
-.jf-center-state .jf-check-badge{
-  width:64px; height:64px; border-radius:999px; background:var(--arr-teal);
-  display:flex; align-items:center; justify-content:center;
-}
-.jf-center-state h2{
-  font-family:var(--font-display); font-weight:400; font-size:22px; text-transform:uppercase;
-}
-.jf-center-state p{font-size:14px; color:var(--text-on-dark-muted); max-width:280px;}
+.jf-center-state{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;}
+.jf-center-state .pp-card{position:relative; width:100%; padding:22px 20px 24px; display:grid; gap:10px; justify-items:center;}
+.jf-center-state .pp-title{font-size:34px;}
+.jf-center-state p{font-size:19px; line-height:1.3; text-wrap:balance;}
+.jf-center-state .jf-btn{margin-top:6px;}
+.jf-me{width:min(58vw,240px); margin-bottom:-14px; animation:pp-bob 2.6s ease-in-out infinite;}
+@keyframes pp-bob{50%{transform:translateY(3%);}}
+.jf-me-points{font-size:18px;}
+.jf-me-points .pp-chip{background:var(--yellow);}
 
-.jf-controller-footer{padding-top:18px;}
-
-/* big tap targets for future per-game controller renderers, per PROTOCOL.md §7 */
+/* Big answers to tap, for any game that wants them. */
 .jf-tap-option{
-  display:block; width:100%; text-align:left;
-  background:var(--surface-inset); border:1px solid var(--border-inset);
-  border-radius:var(--radius-field); padding:18px 18px; color:var(--text-on-dark);
-  font-size:16px; font-family:var(--font-body); cursor:pointer; min-height:56px;
+  display:flex; align-items:center; gap:14px; width:100%; min-height:72px; text-align:left; padding:12px 18px;
+  background:#fff; border:5px solid var(--ink); border-radius:24px; box-shadow:0 6px 0 var(--ink); font-size:22px; font-weight:700; cursor:pointer;
 }
-.jf-tap-option + .jf-tap-option{margin-top:12px;}
+.jf-tap-option:active{transform:translateY(4px); box-shadow:0 2px 0 var(--ink);}
+.jf-tap-option[aria-pressed="true"]{background:var(--yellow);}
