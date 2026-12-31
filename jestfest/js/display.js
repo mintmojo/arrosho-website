@@ -13,15 +13,10 @@
 // one lobby panel here: code/QR/roster always visible, game picker below it.
 
 import { el, clear, captureFocus } from './el.js';
-import { createRoom, RoomSocket, joinUrl } from './net.js';
+import { createRoom, RoomSocket, joinUrl, loadHostSeat, clearHostSeat } from './net.js';
 import { renderQR } from './qr.js';
-import { renderGameFrame, makeApi, showToast, renderConnBanner } from './shell.js';
+import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } from './shell.js';
 
-// Exactly two games ship in the library (build brief: "must list exactly
-// two games"). Fish and Slips and Kwiplash are milestones M3/M4 in the spec
-// and their jestfest/games/*.js renderers aren't built yet — picking one
-// here will show shell.js's "isn't wired up yet" fallback instead of a game,
-// which is the honest state of this build, not a bug.
 const GAME_LIBRARY = [
   {
     id: 'kwiplash',
@@ -79,30 +74,52 @@ boot();
 
 async function boot() {
   render({ force: true });
-  let code;
-  try {
-    code = await createRoom();
-  } catch (err) {
-    relayError = err;
-    render();
-    return;
+  // A refresh of this tab goes back to the room it was already hosting.
+  const seat = loadHostSeat();
+  let resumed = false;
+  let code = seat && seat.code;
+  if (!code) {
+    try {
+      code = await createRoom();
+    } catch (err) {
+      relayError = err;
+      render();
+      return;
+    }
   }
   room = { ...room, code };
-  socket = new RoomSocket({ role: 'display', code });
-  socket.addEventListener('status', (e) => { connStatus = e.detail; render(); });
-  socket.addEventListener('room', (e) => { room = { ...room, ...e.detail }; render(); });
+  const sock = new RoomSocket({ role: 'display', code, reconnectToken: seat ? seat.reconnectToken : '' });
+  socket = sock;
+  socket.addEventListener('hello', () => { resumed = true; });
+  socket.addEventListener('status', (e) => { if (sock !== socket) return; connStatus = e.detail; render(); });
+  socket.addEventListener('room', (e) => {
+    room = { ...room, ...e.detail };
+    // Otherwise the next game opens on a flash of the last one's results.
+    if (room.state !== 'in-game') lastDisplayFrame = null;
+    render();
+  });
   socket.addEventListener('display', (e) => { lastDisplayFrame = e.detail; render(); });
   socket.addEventListener('toast', (e) => showToast(e.detail));
   socket.addEventListener('error', (e) => {
+    const errCode = e.detail && e.detail.code;
+    if (errCode === 'room_not_found' || errCode === 'display_taken') {
+      clearHostSeat();
+      if (seat && !resumed) {
+        // The remembered room is over: quietly host a new one instead.
+        sock.close();
+        room = { code: '', state: 'lobby', currentGame: null, players: [] };
+        boot();
+        return;
+      }
+      endedReason = 'gone';
+      render();
+      return;
+    }
     if (e.detail && e.detail.code) showToast({ level: 'error', text: describeError(e.detail.code) });
   });
-  socket.addEventListener('ended', (e) => { endedReason = (e.detail && e.detail.reason) || 'explicit'; render(); });
+  socket.addEventListener('ended', (e) => { endedReason = (e.detail && e.detail.reason) || 'explicit'; clearHostSeat(); render(); });
   render();
-  // Deliberately not preloading jestfest/games/<id>.js here: those modules
-  // don't exist yet in this build (Kwiplash/Fish and Slips are milestones
-  // M3/M4), and importing them speculatively would just 404 in the console
-  // on every lobby load. shell.js still lazily imports on demand, the one
-  // time it's actually needed — see renderGameFrame() in inGamePanel().
+  for (const g of GAME_LIBRARY) preloadGame(g.id);
 }
 
 function describeError(code) {
@@ -125,12 +142,15 @@ function render({ force = false } = {}) {
 
   // Carry the focused field (currently the host tools' bug note) and its
   // caret across the rebuilds that genuinely are needed.
+  // Lets a game bring its own look (css/smart-mouth.css) while it is running.
+  document.body.dataset.game = room.state === 'in-game' && !endedReason ? room.currentGame || '' : '';
   const restore = captureFocus(app);
   clear(app);
   if (relayError) { app.appendChild(relayUnreachableScreen()); restore(); return; }
   if (endedReason) { app.appendChild(endedScreen()); restore(); return; }
   if (!room.code) { app.appendChild(loadingScreen('Creating your room…')); restore(); return; }
   if (connStatus === 'lost') { app.appendChild(lostScreen()); restore(); return; }
+  if (connStatus === 'replaced') { app.appendChild(replacedScreen()); restore(); return; }
 
   app.appendChild(shellChrome(
     room.state === 'in-game' ? inGamePanel() : lobbyPanel()
@@ -169,8 +189,18 @@ function lostScreen() {
     el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '28px', textTransform: 'uppercase' } },
       'Connection lost'),
     el('p', { style: { maxWidth: '420px', color: 'var(--text-muted)' } },
-      'This screen dropped its connection to the relay, so the room has ended (a Display can\'t reconnect into a room that\'s already gone — see the README).'),
+      'This screen was offline for too long, so the room has ended.'),
     el('a', { href: './index.html', class: 'jf-btn jf-btn-primary' }, 'Host a new game')
+  );
+}
+
+function replacedScreen() {
+  return el('div', { class: 'jf-state-screen' },
+    el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '28px', textTransform: 'uppercase' } },
+      'Open in another tab'),
+    el('p', { style: { maxWidth: '420px', color: 'var(--text-muted)' } },
+      `Room ${room.code} is showing in a different tab. You can close this one.`),
+    el('button', { class: 'jf-btn jf-btn-primary', onClick: () => socket.retryNow() }, 'Show it here instead')
   );
 }
 
@@ -179,6 +209,7 @@ function endedScreen() {
     display_left: 'The host screen disconnected.',
     timeout: 'This room timed out from inactivity.',
     explicit: 'The room was closed.',
+    gone: 'This screen was offline too long, so the room ended.',
   };
   return el('div', { class: 'jf-state-screen' },
     el('h2', { style: { fontFamily: 'var(--font-display)', fontWeight: '400', fontSize: '28px', textTransform: 'uppercase' } },
@@ -284,7 +315,8 @@ function gameLibrary() {
 
 function gameCard(g) {
   const selected = g.id === selectedGameId;
-  const enough = room.players.length >= g.minPlayers;
+  const here = room.players.filter((p) => p.connected).length;
+  const enough = here >= g.minPlayers;
   return el('button', {
     class: 'jf-game-card',
     'aria-pressed': String(selected),
@@ -293,13 +325,13 @@ function gameCard(g) {
     el('h3', {}, g.title),
     el('p', {}, g.blurb),
     el('span', { class: 'jf-game-min' },
-      enough ? `Needs ${g.minPlayers}+ players` : `Needs ${g.minPlayers}+ players — ${room.players.length} here so far`)
+      enough ? `Needs ${g.minPlayers}+ players` : `Needs ${g.minPlayers}+ players, ${here} here so far`)
   );
 }
 
 function startRow() {
   const game = GAME_LIBRARY.find((g) => g.id === selectedGameId);
-  const enough = room.players.length >= (game ? game.minPlayers : 1);
+  const enough = room.players.filter((p) => p.connected).length >= (game ? game.minPlayers : 1);
   return el('div', { class: 'jf-start-row' },
     el('button', {
       class: 'jf-btn jf-btn-primary jf-btn-block',
@@ -316,7 +348,7 @@ function startRow() {
 function inGamePanel() {
   const mount = el('div', { class: 'jf-ingame-mount' });
   if (lastDisplayFrame) {
-    const api = makeApi(socket, () => room);
+    const api = makeApi(socket, () => room, null, lastDisplayFrame.step);
     renderGameFrame(mount, lastDisplayFrame, 'display', api, room.currentGame);
   } else {
     mount.appendChild(loadingScreen('Starting the game…'));
@@ -384,6 +416,11 @@ function hostPanelOverlay() {
       el('p', { style: { fontSize: '12.5px', color: 'var(--text-on-dark-muted)', marginTop: '-10px', marginBottom: '20px' } },
         'Only visible on this screen — players never see this panel.'),
 
+      el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '22px' } },
+        room.state === 'in-game' ? confirmButton('End this game', 'Tap again to end it', () => socket.endGame()) : null,
+        confirmButton('Close the room', 'Tap again to close it', () => socket.endRoom())
+      ),
+
       el('div', { class: 'jf-section-title' }, 'Bragging Rights'),
       brEditorRows(),
 
@@ -421,6 +458,19 @@ function hostPanelOverlay() {
       )
     )
   );
+}
+
+/** Needs two taps, since both uses throw something away. */
+function confirmButton(label, confirmLabel, action) {
+  const btn = el('button', {
+    class: 'jf-btn jf-btn-ghost', style: { padding: '10px 14px', fontSize: '13px' },
+    onClick: () => {
+      if (btn.dataset.armed) { hostPanelOpen = false; action(); render(); return; }
+      btn.dataset.armed = '1';
+      btn.textContent = confirmLabel;
+    },
+  }, label);
+  return btn;
 }
 
 function brEditorRows() {

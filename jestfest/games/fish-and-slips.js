@@ -86,8 +86,9 @@ function countdownBlock(api, endsAt, label) {
   );
 }
 
-function roundLabel(data) {
-  const base = `Round ${Math.min(data.roundsPlayed + 1, data.roundLimit)} of ${data.roundLimit}`;
+function roundLabel(data, finished = false) {
+  // roundsPlayed already includes the round whose results are on screen.
+  const base = `Round ${Math.min(data.roundsPlayed + (finished ? 0 : 1), data.roundLimit)} of ${data.roundLimit}`;
   return data.overtimeExtensions > 0 ? `${base} · Overtime` : base;
 }
 
@@ -202,10 +203,16 @@ function personalOutcome(playerId, resolution) {
 let draftValue = '';
 let draftSlip = false;
 
+/** Called from every other screen: a number typed for one round must not be
+ *  waiting (with the Slip still ticked) in the next one. */
+function clearDraft() {
+  draftValue = '';
+  draftSlip = false;
+}
+
 function biddingController(data, api) {
   if (data.hasSubmitted) {
-    draftValue = '';
-    draftSlip = false;
+    clearDraft();
     return panel(
       eyebrow('Fish and Slips'),
       heading('Cast locked in'),
@@ -258,6 +265,11 @@ function biddingController(data, api) {
   );
 }
 
+function skipButton(api, label) {
+  return el('div', { style: { marginTop: '18px' } },
+    el('button', { class: 'jf-btn jf-btn-ghost', onClick: () => api.advance() }, label));
+}
+
 function footerStats(data) {
   return el('p', { class: 'jf-muted', style: { fontSize: '12.5px', marginTop: '18px' } },
     `Round ${Math.min(data.roundsPlayed + 1, data.roundLimit)} of ${data.roundLimit}`);
@@ -268,11 +280,21 @@ function footerStats(data) {
 // ---------------------------------------------------------------------
 
 const display = {
-  bidding(data) {
+  bidding(data, api) {
+    const missing = data.participantCount - data.submittedCount;
+    const waiting = data.waitingFor || [];
     return panel(
       eyebrow(roundLabel(data)),
       heading('Fish and Slips'),
       statRow(statBlock('Market', data.bank), statBlock('Casts in', `${data.submittedCount} / ${data.participantCount}`)),
+      // Bidding has no timer, so without this one idle phone freezes the game.
+      data.submittedCount > 0 && missing > 0
+        ? skipButton(api, `Go without the last ${missing === 1 ? 'player' : `${missing} players`}`)
+        : null,
+      waiting.length
+        ? el('p', { class: 'jf-muted', style: { fontSize: '15px', marginTop: '14px' } },
+            `Waiting on ${waiting.map((p) => p.name + (p.connected ? '' : ' (phone asleep)')).join(', ')}`)
+        : null,
       el('div', { style: { marginTop: '26px' } }, standingsList(data.standings)),
       logList(data.log)
     );
@@ -280,7 +302,7 @@ const display = {
 
   revealed(data, api) {
     return panel(
-      eyebrow(roundLabel(data)),
+      eyebrow(roundLabel(data, true)),
       heading(resolutionHeadline(data.resolution)),
       subtitle(resolutionDetail(data.resolution)),
       bidsList(data.bids),
@@ -295,18 +317,17 @@ const display = {
   },
 
   'duel-race'(data, api) {
-    const [a, b] = data.duel.candidates;
     return panel(
       eyebrow('DUEL!'),
-      heading(`${a ? a.name : '?'} vs ${b ? b.name : '?'}`),
-      subtitle(`Tied at ${data.duel.value}. First to claim it on their phone wins.`),
+      heading(data.duel.candidates.map((c) => c.name).join(' vs ')),
+      subtitle(data.duel.value == null ? 'First to claim it on their phone wins the Market.' : `Tied at ${data.duel.value}. First to claim it on their phone wins.`),
       el('div', { style: { display: 'flex', justifyContent: 'center', margin: '20px 0' } }, countdownBlock(api, data.duel.endsAt, 'Time left')),
       el('p', { class: 'jf-muted', style: { fontSize: '13px', textAlign: 'center' } },
         'A newcomer can steal this DUEL! by joining the room with the code before time runs out.')
     );
   },
 
-  'duel-vote'(data) {
+  'duel-vote'(data, api) {
     const isNewcomer = data.duel.reason === 'newcomer';
     return panel(
       eyebrow('DUEL!' + (data.duel.voteRound > 0 ? ` — recursed vote ${data.duel.voteRound + 1}` : '')),
@@ -317,6 +338,7 @@ const display = {
           : `${data.duel.candidates.map((c) => c.name).join(' vs ')} sit out — everyone else votes.`)
       ),
       row(pill(`Votes: ${data.duel.votesIn} / ${data.duel.votesNeeded}`)),
+      skipButton(api, data.duel.votesIn > 0 ? 'Count the votes now' : 'Pick a winner at random'),
       el('div', { style: { marginTop: '22px' } }, standingsList(data.standings))
     );
   },
@@ -342,7 +364,7 @@ const controller = {
 
   revealed(data, api) {
     return panel(
-      eyebrow(roundLabel(data)),
+      eyebrow(roundLabel(data, true)),
       heading(personalOutcome(api.me && api.me.id, data.resolution)),
       subtitle('Full results are on the big screen.'),
       statRow(statBlock('Market', data.bank), statBlock('Your Haul', data.myStash))
@@ -354,7 +376,7 @@ const controller = {
       return panel(
         eyebrow('DUEL!'),
         heading('Claim it!'),
-        subtitle(`Tied at ${data.duel.value}. First tap wins.`),
+        subtitle(data.duel.value == null ? 'First tap wins the Market.' : `Tied at ${data.duel.value}. First tap wins.`),
         el('div', { style: { display: 'flex', justifyContent: 'center', margin: '18px 0' } }, countdownBlock(api, data.duel.endsAt, 'Time left')),
         el('button', {
           class: 'jf-btn jf-btn-primary jf-btn-block',
@@ -403,7 +425,7 @@ const controller = {
     if (data.isCandidate) {
       return panel(
         eyebrow('Fresh Catch!'),
-        heading(data.multiway ? "You're DUEL-ing for the Bank!" : "You're poaching the Bank!"),
+        heading(data.multiway ? "You're DUEL-ing for the Market!" : "You're poaching the Market!"),
         subtitle(data.multiway ? 'Another newcomer joined at the same moment — the two (or more) of you will DUEL for it.' : `The Market (${data.bank}) is about to become your Haul.`),
         el('div', { style: { display: 'flex', justifyContent: 'center', margin: '18px 0' } }, countdownBlock(api, data.endsAt, 'Time left'))
       );
@@ -415,6 +437,12 @@ const controller = {
     );
   },
 };
+
+for (const view of Object.keys(controller)) {
+  if (view === 'bidding') continue;
+  const draw = controller[view];
+  controller[view] = (data, api) => { clearDraft(); return draw(data, api); };
+}
 
 export default {
   id: 'fish-and-slips',

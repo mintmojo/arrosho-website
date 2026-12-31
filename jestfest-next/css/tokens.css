@@ -1,0 +1,12 @@
+/* Jest Fest: Propeller Party tokens.
+   Jest Fest has its own look, separate from the rest of arrosho.com. The four
+   colors are the four panels of the hat. Fonts load from each page's <head>.
+   Smart Mouth keeps its own colors in smart-mouth.css. */
+:root{
+  --red:#FF3B30; --yellow:#FFD02E; --blue:#1F4FE0; --green:#00A651;
+  --ink:#141414; --paper:#FFFFFF; --tint:#F3F1EA; --quiet:#4C4C55; --alert:#C3140B;
+  --loud:'Titan One','Fredoka',system-ui,sans-serif;
+  --plain:'Fredoka',system-ui,sans-serif;
+  --edge:6px;          /* black outline */
+  --lift:8px;          /* solid black shadow under cards */
+}

@@ -120,6 +120,12 @@ const FINAL_CONFIG = { label: "Smart Mouth!", gold: 300, silver: 150, bronze: 50
 // finishVoting below. 20s is in line with how little time real
 // Jackbox-style games give you to read two one-liners and pick.
 const VOTING_MS = 20_000;
+// The final asks for up to three picks out of everyone's answers, so it gets
+// longer than a simple A/B vote.
+const FINAL_VOTING_MS = 40_000;
+// Phones send whatever is half-typed when their clock hits zero. The server
+// waits this much longer than the clock on screen so those still count.
+const WRITING_LEEWAY_MS = 1_500;
 
 const NO_ANSWER_PLACEHOLDER = "(no answer)";
 const MAX_ANSWER_LEN = 140;
@@ -160,6 +166,7 @@ export default class Kwiplash {
     this.currentMatchupIndex = -1;
     this.finalRound = null; // { id, promptText, authors, answers, ballots, result }
     this.scores = {}; // playerId -> cumulative internal points across the whole game
+    this.names = {}; // playerId -> last known name, so results still name someone who left
     this.promptDeck = []; // shuffled, not-yet-used indices into PROMPTS
     this.writingEndsAt = null;
     this.votingEndsAt = null;
@@ -258,7 +265,7 @@ export default class Kwiplash {
   // validated playerId/value shape.
   onHostAction(action) {
     if (!action || action.action !== "setGameScore") return;
-    if (!(action.playerId in this.scores)) return;
+    if (!this.ctx.players.some((p) => p.id === action.playerId)) return;
     this.scores[action.playerId] = action.value;
   }
 
@@ -324,7 +331,7 @@ export default class Kwiplash {
     this.currentMatchupIndex = -1;
     this.phase = "writing";
     this.writingEndsAt = this.ctx.now() + cfg.writingMs;
-    this.ctx.setTimer("writing", cfg.writingMs);
+    this.ctx.setTimer("writing", cfg.writingMs + WRITING_LEEWAY_MS);
   }
 
   startFinalRound() {
@@ -339,13 +346,17 @@ export default class Kwiplash {
     };
     this.phase = "writing";
     this.writingEndsAt = this.ctx.now() + FINAL_CONFIG.writingMs;
-    this.ctx.setTimer("writing", FINAL_CONFIG.writingMs);
+    this.ctx.setTimer("writing", FINAL_CONFIG.writingMs + WRITING_LEEWAY_MS);
   }
 
   startVotingForCurrentMatchup() {
     this.phase = "voting";
     this.votingEndsAt = this.ctx.now() + VOTING_MS;
     this.ctx.setTimer("voting", VOTING_MS);
+    // Down to just the two authors: nobody is allowed to vote, so don't make
+    // the room watch a 20s timer for nothing.
+    const m = this.matchups[this.currentMatchupIndex];
+    if (m && this.ctx.players.every((p) => m.authors.includes(p.id))) this.finishVoting();
   }
 
   // -- writing ---------------------------------------------------------------
@@ -394,9 +405,14 @@ export default class Kwiplash {
     }
     if (this.stage === "final") {
       this.phase = "final-voting";
-      this.votingEndsAt = this.ctx.now() + VOTING_MS;
-      this.ctx.setTimer("voting", VOTING_MS);
-    } else if (this.matchups.length === 0) {
+      this.votingEndsAt = this.ctx.now() + FINAL_VOTING_MS;
+      this.ctx.setTimer("voting", FINAL_VOTING_MS);
+      if (this.answeredFinalists().length === 0) this.finishFinalVoting();
+      return;
+    }
+    // Neither author wrote anything: there is nothing to vote on.
+    this.matchups = this.matchups.filter((m) => m.authors.some((id) => m.answers[id] !== NO_ANSWER_PLACEHOLDER));
+    if (this.matchups.length === 0) {
       // Roster shrank below 2 mid-game; nothing to vote on this round.
       this.phase = "standings";
     } else {
@@ -477,7 +493,7 @@ export default class Kwiplash {
     if (this.phase !== "final-voting") return;
     const fr = this.finalRound;
     if (!fr) return;
-    const candidates = new Set(fr.authors);
+    const candidates = new Set(this.answeredFinalists());
     const picks = ["gold", "silver", "bronze"].map((k) => (action[k] == null ? null : action[k]));
     const seen = new Set();
     for (const pick of picks) {
@@ -500,7 +516,22 @@ export default class Kwiplash {
     if (!fr) return false;
     const activeIds = this.ctx.players.filter((p) => p.connected).map((p) => p.id);
     if (activeIds.length === 0) return true;
-    return activeIds.every((id) => fr.ballots[id] !== undefined);
+    // The phone sends a ballot on every tap, so "has a ballot" only means
+    // "picked one medal". Wait until each person has used every medal they can
+    // (or the timer runs out); otherwise the last person's first tap ended the
+    // vote and silver and bronze almost never counted.
+    const answered = this.answeredFinalists();
+    return activeIds.every((id) => {
+      const canPick = Math.min(3, answered.filter((a) => a !== id).length);
+      const b = fr.ballots[id];
+      const picked = b ? [b.gold, b.silver, b.bronze].filter((x) => x != null).length : 0;
+      return picked >= canPick;
+    });
+  }
+
+  answeredFinalists() {
+    const fr = this.finalRound;
+    return fr ? fr.authors.filter((id) => fr.answers[id] != null && fr.answers[id] !== NO_ANSWER_PLACEHOLDER) : [];
   }
 
   finishFinalVoting() {
@@ -537,7 +568,9 @@ export default class Kwiplash {
    *  See /tmp/build-notes/kwiplash.md for the alternative reading
    *  considered (proportional BR per point) and why this one was picked. */
   finishGame() {
-    const entries = Object.entries(this.scores);
+    // Only people still in the room can win. Someone who left with the top
+    // score used to take the point with them, so nobody got it.
+    const entries = this.ctx.players.map((p) => [p.id, this.scores[p.id] || 0]);
     let awards = [];
     if (entries.length > 0) {
       const topScore = Math.max(...entries.map(([, v]) => v));
@@ -554,7 +587,8 @@ export default class Kwiplash {
 
   playerName(id) {
     const p = this.ctx.players.find((pp) => pp.id === id);
-    return p ? p.name : "A departed player";
+    if (p) this.names[id] = p.name;
+    return p ? p.name : this.names[id] || "Someone who left";
   }
 
   writingSharedData() {
@@ -574,6 +608,7 @@ export default class Kwiplash {
       round: this.roundLabel(),
       endsAt: this.writingEndsAt,
       submittedPlayers: doneCount,
+      doneIds: players.filter((pid) => perPlayer[pid].done === perPlayer[pid].total),
       totalPlayers: players.length,
     };
   }
@@ -659,7 +694,9 @@ export default class Kwiplash {
     return {
       round: FINAL_CONFIG.label,
       promptText: fr.promptText,
-      entries: fr.authors.map((id) => ({ playerId: id, name: this.playerName(id), text: fr.answers[id] })),
+      entries: this.answeredFinalists().map((id) => ({ playerId: id, name: this.playerName(id), text: fr.answers[id] })),
+      ballotsIn: this.ctx.players.filter((p) => fr.ballots[p.id]).length,
+      ballotsNeeded: this.ctx.players.filter((p) => p.connected).length,
       endsAt: this.votingEndsAt,
     };
   }
@@ -673,7 +710,7 @@ export default class Kwiplash {
       // Own entry deliberately omitted -- defense in depth on top of the
       // server-side self-pick rejection in handleBallot, so a client can't
       // even render a self-vote option.
-      entries: fr.authors.filter((id) => id !== playerId).map((id) => ({ playerId: id, name: this.playerName(id), text: fr.answers[id] })),
+      entries: this.answeredFinalists().filter((id) => id !== playerId).map((id) => ({ playerId: id, name: this.playerName(id), text: fr.answers[id] })),
       myBallot: fr.ballots[playerId] || null,
       endsAt: this.votingEndsAt,
     };
@@ -719,6 +756,7 @@ export default class Kwiplash {
   // that requirement can't accidentally get missed in any one view.
 
   displayView() {
+    for (const p of this.ctx.players) this.names[p.id] = p.name;
     return { gameId: Kwiplash.id, ...this._displayView() };
   }
 
@@ -776,6 +814,7 @@ export default class Kwiplash {
       currentMatchupIndex: this.currentMatchupIndex,
       finalRound: this.finalRound,
       scores: this.scores,
+      names: this.names,
       promptDeck: this.promptDeck,
       writingEndsAt: this.writingEndsAt,
       votingEndsAt: this.votingEndsAt,
@@ -791,6 +830,7 @@ export default class Kwiplash {
     this.currentMatchupIndex = saved.currentMatchupIndex ?? -1;
     this.finalRound = saved.finalRound ?? null;
     this.scores = saved.scores ?? {};
+    this.names = saved.names ?? {};
     this.promptDeck = saved.promptDeck ?? [];
     this.writingEndsAt = saved.writingEndsAt ?? null;
     this.votingEndsAt = saved.votingEndsAt ?? null;

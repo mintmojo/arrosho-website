@@ -286,7 +286,7 @@ export class Room {
     this.touchActivity();
 
     if (role === "display") {
-      await this.handleDisplayJoin(ws);
+      await this.handleDisplayJoin(ws, rt);
     } else {
       await this.handleControllerJoin(ws, name, rt);
     }
@@ -294,9 +294,13 @@ export class Room {
     await this.flush();
   }
 
-  async handleDisplayJoin(ws) {
+  async handleDisplayJoin(ws, rt) {
+    // v1.2: the first display gets a reconnect token. After that only a display
+    // holding it may take the seat, so a drop or refresh can resume the room but
+    // nobody else can walk in as the host with just the room code.
     const others = this.displaySockets().filter((s) => s !== ws);
-    if (others.length > 0) {
+    const isOwner = !!this.meta.hostToken && rt === this.meta.hostToken;
+    if (!isOwner && (others.length > 0 || this.meta.hostToken)) {
       // PROTOCOL.md §4: second display connection while one is live ->
       // error/display_taken, then close. The socket that just connected is
       // the one turned away; the existing display is left untouched.
@@ -306,7 +310,16 @@ export class Room {
     }
 
     ws.serializeAttachment({ role: "display" });
-    this.sendFrame(ws, "hello", { role: "display", playerId: null, name: null, reconnectToken: null });
+    if (!this.meta.hostToken) this.meta.hostToken = crypto.randomUUID();
+    const wasAway = "display:grace" in this.timers;
+    delete this.timers["display:grace"];
+    // A dead connection can linger after a Wi-Fi drop; the new one replaces it.
+    for (const old of others) {
+      old.serializeAttachment({ role: "replaced" });
+      try { old.close(1000, "replaced"); } catch { /* already closing */ }
+    }
+    this.sendFrame(ws, "hello", { role: "display", playerId: null, name: null, reconnectToken: this.meta.hostToken, now: this.now() });
+    if (wasAway) this.toast(null, "info", "The big screen is back.");
     this.broadcastRoom();
 
     if (this.meta.state === "in-game") {
@@ -331,7 +344,8 @@ export class Room {
     let player = null;
     if (rt) player = this.players.find((p) => p.rt === rt);
     if (!player && desiredName) {
-      player = this.players.find((p) => p.name === desiredName && !p.connected);
+      const wanted = desiredName.toLowerCase();
+      player = this.players.find((p) => p.name.toLowerCase() === wanted && !p.connected);
     }
 
     const isReconnect = !!player;
@@ -363,6 +377,7 @@ export class Room {
       playerId: player.id,
       name: player.name,
       reconnectToken: player.rt,
+      now: this.now(),
     });
     this.broadcastRoom();
 
@@ -402,7 +417,7 @@ export class Room {
 
     switch (msg.t) {
       case "ping":
-        this.sendFrame(ws, "pong", {});
+        this.sendFrame(ws, "pong", { now: this.now() });
         break;
       case "start":
         if (att.role === "display") await this.handleStart(msg.gameId);
@@ -414,7 +429,7 @@ export class Room {
         if (att.role === "display") await this.handleHostAction(msg);
         break;
       case "advance":
-        if (att.role === "display") await this.handleAdvance();
+        if (att.role === "display") await this.handleAdvance(msg);
         break;
       case "endgame":
         if (att.role === "display") await this.handleEndGame();
@@ -449,9 +464,12 @@ export class Room {
     if (!att) return;
 
     if (att.role === "display") {
-      // PROTOCOL.md §4: display disconnect ends the room immediately. No
-      // host migration in v1.
-      await this.endRoom("display_left");
+      // PROTOCOL.md §4 (v1.2): hold the room for the reconnect grace window,
+      // so a refresh or a Wi-Fi blip doesn't wipe the night's scores.
+      if (this.displaySockets().some((s) => s !== ws)) return;
+      this.timers["display:grace"] = this.now() + this.reconnectGraceMs;
+      this.toast(null, "warn", "The big screen dropped. Hang on, it can come back.");
+      await this.flush();
       return;
     }
 
@@ -464,6 +482,17 @@ export class Room {
         player.disconnectAt = this.now();
         this.timers[`grace:${player.id}`] = this.now() + this.reconnectGraceMs;
         this.broadcastRoom();
+        if (this.meta.state === "in-game") {
+          const game = await this.ensureGameLoaded();
+          if (game) {
+            try {
+              if (typeof game.onPlayerDisconnect === "function") game.onPlayerDisconnect(player.id);
+            } catch (e) {
+              this.logGameError("onPlayerDisconnect", e);
+            }
+            this.pushAll();
+          }
+        }
         await this.flush();
       }
     }
@@ -523,7 +552,15 @@ export class Room {
     // rather than trusting each module to remember -- Kwiplash happened to set
     // it, Fish and Slips did not, and the client uses it to pick which
     // games/<id>.js renderer to load. A missing gameId renders nothing at all.
-    if (dView) this.sendToRole("display", "display", { ...dView, gameId: this.meta.currentGame });
+    if (dView) {
+      const d = dView.data || {};
+      const key = [dView.view, d.round, d.matchupNumber, d.roundsPlayed, d.duel && d.duel.reason, d.duel && d.duel.voteRound].join("|");
+      if (key !== this.meta.stepKey) {
+        this.meta.stepKey = key;
+        this.meta.step = (this.meta.step || 0) + 1;
+      }
+      this.sendToRole("display", "display", { ...dView, gameId: this.meta.currentGame, step: this.meta.step });
+    }
 
     for (const p of this.players) this.pushToPlayer(p.id);
   }
@@ -638,10 +675,14 @@ export class Room {
     }
   }
 
-  async handleAdvance() {
+  async handleAdvance(msg = {}) {
     if (!this.meta || this.meta.state !== "in-game") return;
     const game = await this.ensureGameLoaded();
     if (!game) return;
+    // v1.3: the TV says which screen the button was on. A second tap (or a tap
+    // that crossed paths with the last player's cast) was meant for a screen
+    // that is already gone, so it must not skip the next one.
+    if (typeof msg.step === "number" && msg.step !== this.meta.step) return;
     try {
       game.onAdvance();
     } catch (e) {
@@ -744,6 +785,10 @@ export class Room {
 
     for (const name of fired) {
       delete this.timers[name];
+      if (name === "display:grace") {
+        await this.endRoom("display_left");
+        return;
+      }
       if (name.startsWith("grace:")) {
         await this.expireGrace(name.slice("grace:".length));
       } else if (name.startsWith("game:")) {

@@ -11,7 +11,7 @@
 // Strategy is NETWORK-FIRST for everything, cache as fallback. Cache-first
 // would be actively harmful here: js/config.js holds RELAY_URL, and a stale
 // copy of it would point phones at a relay that no longer exists.
-const VERSION = 'arrosho-jestfest-v6';
+const VERSION = 'arrosho-jestfest-v16';
 const SHELL = VERSION + '-shell';
 
 // Must land or the app can't open at all.
@@ -27,7 +27,7 @@ const PRECACHE = [
 // so these are fetched individually and allowed to fail.
 const PRECACHE_OPTIONAL = [
   'css/tokens.css', 'css/base.css', 'css/landing.css',
-  'css/display.css', 'css/controller.css',
+  'css/display.css', 'css/controller.css', 'css/smart-mouth.css',
   'js/config.js', 'js/el.js', 'js/net.js', 'js/shell.js',
   'js/display.js', 'js/controller.js', 'js/qr.js',
   'games/kwiplash.js', 'games/fish-and-slips.js',

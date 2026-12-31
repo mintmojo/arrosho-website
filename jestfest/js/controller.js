@@ -11,9 +11,12 @@
 import { el, clear, icon, captureFocus } from './el.js';
 import {
   RoomSocket, sanitizeRoomCode, isCompleteRoomCode, CODE_LENGTH,
-  loadReconnect, clearReconnect, buildRoomCodeInput,
+  loadReconnect, clearReconnect, buildRoomCodeInput, rememberedSeat,
 } from './net.js';
-import { renderGameFrame, makeApi, showToast, renderConnBanner } from './shell.js';
+import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } from './shell.js';
+
+const GAME_TITLES = { kwiplash: 'Smart Mouth', 'fish-and-slips': 'Fish and Slips' };
+const MAX_NAME = 24; // the server's limit
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -21,7 +24,7 @@ const params = new URLSearchParams(location.search);
 /** @type {import('./net.js').RoomSocket|null} */
 let socket = null;
 let code = sanitizeRoomCode(params.get('code') || '');
-let name = (params.get('name') || '').slice(0, 40);
+let name = (params.get('name') || '').slice(0, MAX_NAME);
 let joinError = '';
 let connStatus = 'connecting';
 let room = { code: '', state: 'lobby', currentGame: null, players: [] };
@@ -41,7 +44,7 @@ let lastRenderKey = null;
 
 function renderKey() {
   return JSON.stringify([
-    !!socket, connStatus, endedReason, code,
+    !!socket, joinError, connStatus, endedReason, code,
     me && [me.id, me.name, me.brTotal],
     room.state, room.currentGame,
     lastControllerFrame,
@@ -84,7 +87,9 @@ function connect() {
   me = null;
   endedReason = null;
   render({ force: true });
-  socket = new RoomSocket({ role: 'controller', code, name });
+  const sock = new RoomSocket({ role: 'controller', code, name });
+  socket = sock;
+  Object.keys(GAME_TITLES).forEach(preloadGame);
   socket.addEventListener('status', (e) => { connStatus = e.detail; render(); });
   socket.addEventListener('hello', (e) => {
     me = { id: e.detail.playerId, name: e.detail.name, brTotal: 0 };
@@ -94,6 +99,7 @@ function connect() {
     room = { ...room, ...e.detail };
     const mine = room.players.find((p) => p.id === (me && me.id));
     if (mine) me = { ...me, name: mine.name, brTotal: mine.brTotal };
+    if (room.state !== 'in-game') lastControllerFrame = null; // don't flash old results next game
     render();
   });
   socket.addEventListener('controller', (e) => { lastControllerFrame = e.detail; render(); });
@@ -103,6 +109,11 @@ function connect() {
     if (detail.code === 'room_not_found' || detail.code === 'room_full' || detail.code === 'not_allowed') {
       joinError = describeJoinError(detail.code);
       clearReconnect(code);
+      // Back to the form with the message. Leaving `socket` set here kept the
+      // phone on "Joining…" forever after a mistyped code.
+      sock.close();
+      socket = null;
+      me = null;
       render();
     } else if (detail.code) {
       showToast({ level: 'error', text: detail.message || detail.code });
@@ -138,6 +149,7 @@ function render({ force = false } = {}) {
   const restore = captureFocus(app);
   clear(app);
   document.body.classList.add('jf-controller');
+  document.body.dataset.game = socket && !endedReason && room.state === 'in-game' && lastControllerFrame ? room.currentGame || '' : '';
 
   if (!socket) { app.appendChild(joinScreen()); restore(); return; }
   if (endedReason) { app.appendChild(shell(endedBody())); restore(); return; }
@@ -175,11 +187,12 @@ function connBanner() {
 // ---------------------------------------------------------------------
 
 function joinScreen() {
-  let localName = name;
+  const seat = isCompleteRoomCode(code) ? rememberedSeat(code) : null;
+  let localName = name || (seat ? seat.name : '');
   let localCode = code;
 
   const nameInput = el('input', {
-    class: 'jf-field', placeholder: 'Your name', maxlength: '40', value: localName,
+    class: 'jf-field', placeholder: 'Your name', maxlength: String(MAX_NAME), value: localName,
     autocomplete: 'off', autocapitalize: 'words',
     onInput: (e) => { localName = e.target.value; updateJoinButton(); },
     onKeydown: (e) => { if (e.key === 'Enter') tryJoin(); },
@@ -202,7 +215,7 @@ function joinScreen() {
   function tryJoin() {
     if (joinBtn.disabled) return;
     code = localCode;
-    name = localName.trim().slice(0, 40);
+    name = localName.trim().slice(0, MAX_NAME);
     connect();
   }
   updateJoinButton();
@@ -245,11 +258,11 @@ function checkBadge() {
 }
 
 function waitingBody() {
-  const gameTitle = room.currentGame;
+  const gameTitle = GAME_TITLES[room.currentGame];
   return centerState(
     'check',
     me ? `You're in, ${me.name}` : "You're in",
-    gameTitle ? `Waiting for the host to start ${gameTitle}…` : 'Waiting for the host to start a game…'
+    gameTitle ? `${gameTitle} is starting…` : 'Waiting for the host to start a game…'
   );
 }
 

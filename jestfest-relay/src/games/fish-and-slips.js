@@ -60,6 +60,11 @@ const MAX_VOTE_RECURSION = 25;
 
 const MAX_BID_VALUE = 1_000_000;
 
+// How long a round waits for someone whose phone dropped (usually just a
+// locked screen) before it goes on without them. The host can always skip
+// sooner from the big screen.
+const AWAY_HOLD_MS = 20_000;
+
 function isPlainInt(n) {
   return typeof n === "number" && Number.isInteger(n) && Number.isFinite(n);
 }
@@ -115,6 +120,8 @@ export default class FishAndSlips {
     // why this can't reach the room-level BR scoreboard from inside a game
     // module under the current (frozen) protocol.
     this.hopeUnlocked = false;
+    this.names = {}; // playerId -> last known name, so results still name someone who left
+    this.awaySince = {}; // playerId -> when their phone dropped, while a round is waiting on them
     this.recentLog = []; // short human-readable history for the results screen, newest first
   }
 
@@ -196,17 +203,42 @@ export default class FishAndSlips {
     // they knocked. _standings()/controllerView() already default a
     // missing entry to 0 for display, so nothing needs the key to exist
     // before _awardPoach() sets the real amount.
+    // The game is already decided and only the results are left on screen:
+    // poaching here used to wipe the winner and force an extra round.
+    if (this.pendingGameEnd) return;
     this._openOrJoinPoachWindow(player.id);
     this.ctx.push();
   }
 
   onPlayerLeave(playerId) {
-    delete this.stashes[playerId];
+    delete this.awaySince[playerId];
     this._purgePlayerFromRoundState(playerId);
+    this._pruneStashes();
+    // The winner walked out before the host closed the game: work out who is
+    // actually winning among the people still here.
+    if (
+      this.pendingGameEnd &&
+      this.pendingGameEnd.reason === "roundLimit" &&
+      this.pendingGameEnd.awards.some((a) => a.playerId === playerId)
+    ) {
+      this.pendingGameEnd = null;
+      this._checkOvertimeOrEnd();
+    }
     this.ctx.push();
   }
 
+  /** OPTIONAL hook (PROTOCOL.md §5 v1.3): this player's last socket dropped. */
+  onPlayerDisconnect(playerId) {
+    if (this.phase === "bidding" && this.round && !this.round.submittedIds.includes(playerId)) {
+      this.awaySince[playerId] = this.ctx.now();
+      this.ctx.setTimer("away", AWAY_HOLD_MS);
+    }
+    const duel = this.duelStack[0];
+    if (this.phase === "duel" && duel && duel.mode === "vote") this._maybeResolveVote(duel);
+  }
+
   onPlayerReconnect(player) {
+    delete this.awaySince[player.id];
     this.ctx.pushTo(player.id);
   }
 
@@ -214,6 +246,15 @@ export default class FishAndSlips {
     if (name === "duelRace") {
       const duel = this.duelStack[0];
       if (duel && duel.mode === "race") this._resolveRaceTimeout(duel);
+      this.ctx.push();
+      return;
+    }
+    if (name === "away") {
+      if (this.phase !== "bidding" || !this.round) return;
+      const now = this.ctx.now();
+      const left = Object.values(this.awaySince).map((t) => t + AWAY_HOLD_MS - now).filter((ms) => ms > 0);
+      if (left.length) this.ctx.setTimer("away", Math.min(...left));
+      this._maybeReveal();
       this.ctx.push();
       return;
     }
@@ -255,7 +296,16 @@ export default class FishAndSlips {
 
   _name(playerId) {
     const p = this.ctx.players.find((pl) => pl.id === playerId);
-    return p ? p.name : "?";
+    return p ? p.name : this.names[playerId] || "Someone who left";
+  }
+
+  _isSeated(playerId) {
+    return this.ctx.players.some((p) => p.id === playerId);
+  }
+
+  /** People who have left must not keep pulling the Market average around. */
+  _pruneStashes() {
+    for (const id of Object.keys(this.stashes)) if (!this._isSeated(id)) delete this.stashes[id];
   }
 
   /** The Bank currently on the table. Constant for the whole round -- see
@@ -277,11 +327,21 @@ export default class FishAndSlips {
   // ------------------------------------------------------------------
 
   _startRound() {
+    this._pruneStashes();
     this._recomputeBank();
+    // Safety net: anyone seated without a Haul gets what a Fresh Catch gets.
+    for (const id of this._seatedIds()) if (!(id in this.stashes)) this.stashes[id] = this.bank;
     this.phase = "bidding";
     this.duelStack = [];
+    // Everyone seated is in the round, including phones that happen to be
+    // locked right now. They get AWAY_HOLD_MS to come back.
+    this.awaySince = {};
+    const now = this.ctx.now();
+    for (const p of this.ctx.players) if (!p.connected) this.awaySince[p.id] = now;
+    this.ctx.clearTimer("away");
+    if (Object.keys(this.awaySince).length) this.ctx.setTimer("away", AWAY_HOLD_MS);
     this.round = {
-      participantIds: this._connectedIds(),
+      participantIds: this._seatedIds(),
       submittedIds: [],
       bids: {}, // HARD REQUIREMENT: never read from this map into a view before revealed===true
       revealed: false,
@@ -316,14 +376,21 @@ export default class FishAndSlips {
   }
 
   _pendingBidders() {
+    const now = this.ctx.now();
+    const waitingFor = (id) =>
+      this._isConnected(id) || (id in this.awaySince && now < this.awaySince[id] + AWAY_HOLD_MS);
     return this.round.participantIds.filter(
-      (id) => this._isConnected(id) && !this.round.submittedIds.includes(id)
+      (id) => !this.round.submittedIds.includes(id) && waitingFor(id)
     );
   }
 
   _maybeReveal() {
     if (this.round.submittedIds.length === 0) return; // nothing to reveal yet
-    if (this._pendingBidders().length > 0) return; // still waiting on someone connected
+    if (this._pendingBidders().length > 0) return; // still waiting on someone
+    // One cast is not a contest: with everyone else's phone asleep the only
+    // person awake would win the Market unopposed. The host can still skip.
+    const casts = this.round.participantIds.filter((id) => this.round.submittedIds.includes(id));
+    if (casts.length < 2 && this._seatedIds().length > 1) return;
     this._revealAndResolve();
   }
 
@@ -351,6 +418,9 @@ export default class FishAndSlips {
 
   _revealAndResolve() {
     this.round.revealed = true;
+    this.awaySince = {};
+    this.ctx.clearTimer("away");
+    this.round.participantIds = this.round.participantIds.filter((id) => this.round.submittedIds.includes(id));
 
     const participants = this.round.participantIds;
     const entries = participants
@@ -366,13 +436,14 @@ export default class FishAndSlips {
       entries.every((e) => !e.slip) &&
       entries.every((e) => e.value === entries[0].value)
     ) {
+      // Set before finishing the round, so a last-round Schooling doesn't also
+      // announce Overtime.
+      const awards = this._seatedIds().map((id) => ({ playerId: id, points: 1 }));
+      this.pendingGameEnd = { reason: "schooling", awards };
       this._finishRoundResolved({
         kind: "schooling",
         value: entries[0].value,
       });
-      const awards = this._seatedIds().map((id) => ({ playerId: id, points: 1 }));
-      this.pendingGameEnd = { reason: "schooling", awards };
-      this.ctx.push();
       return;
     }
 
@@ -398,7 +469,9 @@ export default class FishAndSlips {
       // simply "the round's leader" for Tariff/Bust/cascade purposes, same
       // machinery as a normal highest bid (see _settleLeader for why this
       // unification is the natural reading, not a rules change).
-      const secondValue = plain.length ? Math.max(...plain.map((e) => e.value)) : 0;
+      // With no other cast there is nothing to measure a Toll against, so it
+      // is 0 -- same ruling as the sole survivor in _resolveRanked().
+      const secondValue = plain.length ? Math.max(...plain.map((e) => e.value)) : slipper.value;
       // Recipient of the Slip Tariff is the highest bidder who did NOT Slip --
       // the same player whose bid defined `secondValue`.
       const secondEntry = plain.length
@@ -419,7 +492,8 @@ export default class FishAndSlips {
   /** Rank plain bids and resolve highest/second-highest, including DUELs for
    *  ties at either spot and Bust cascades. `meta.collided` / `meta.soleSlip`
    *  are carried through purely for the results-screen log. */
-  _resolveRanked(entries, meta) {
+  _resolveRanked(allEntries, meta) {
+    const entries = allEntries.filter((e) => this._isSeated(e.id));
     if (entries.length === 0) {
       // Nothing survived (e.g. everyone slipped and collided, or a single
       // remaining slipper's cascade ran off the end -- see _cascadeBust).
@@ -477,7 +551,8 @@ export default class FishAndSlips {
    *  restore() can rebuild an equivalent continuation from scratch after a
    *  hibernation round-trip, without re-deriving "what's already been
    *  excluded" from round.bids (see _rehydrateDuel). */
-  _resolveTierThen(reason, pool, excludeIds, meta, onResolved, extra = {}) {
+  _resolveTierThen(reason, fullPool, excludeIds, meta, onResolved, extra = {}) {
+    const pool = fullPool.filter((e) => this._isSeated(e.id)); // someone may have left during a DUEL!
     const candidates = pool.filter((e) => !excludeIds.includes(e.id));
     if (candidates.length === 0) {
       onResolved(null, 0, pool);
@@ -517,7 +592,7 @@ export default class FishAndSlips {
           // race can only happen when the whole game is 2 players (see
           // _duelMode), so there is nothing left to resolve: void the
           // round outright.
-          for (const id of tied.map((t) => t.id)) this.stashes[id] = STARTING_STASH;
+          for (const id of tied.map((t) => t.id)) if (this._isSeated(id)) this.stashes[id] = STARTING_STASH;
           this._finishRoundResolved({ kind: "duelUnclaimed", candidateIds: tied.map((t) => t.id) });
           return;
         }
@@ -530,6 +605,16 @@ export default class FishAndSlips {
    *  provisional winner; `leaderValue`/`secondValue` drive the Tariff.
    *  Handles Bust + cascade, then finishes the round. */
   _settleLeader(leaderId, leaderValue, secondValue, meta, secondId = null) {
+    if (!this._isSeated(leaderId)) {
+      // The round's leader left while a DUEL! for second place was running:
+      // resolve the round as if they were never in it.
+      const out = new Set([leaderId, ...(meta.bustChain || []), ...(meta.collided || [])]);
+      const rest = Object.entries(this.round.bids)
+        .map(([id, b]) => ({ id, value: b.value, slip: b.slip }))
+        .filter((e) => !e.slip && !out.has(e.id) && this.round.participantIds.includes(e.id));
+      this._resolveRanked(rest, { ...meta, soleSlip: null, cascadeFrom: [] });
+      return;
+    }
     // RESOLVED AMBIGUITY (negative Tariff on a sole Slip): the ranked path
     // can never produce leaderValue < secondValue (a "highest" bid is never
     // lower than a "second-highest" one by construction), but a sole Slip's
@@ -600,7 +685,7 @@ export default class FishAndSlips {
         ? cascadeFrom
         : Object.entries(this.round.bids)
             .map(([id, b]) => ({ id, ...b }))
-            .filter((e) => !e.slip && !bustLog.includes(e.id) && !(meta.collided || []).includes(e.id));
+            .filter((e) => !e.slip && this.round.participantIds.includes(e.id) && !bustLog.includes(e.id) && !(meta.collided || []).includes(e.id));
 
     this._resolveRanked(pool, { ...meta, bustChain: bustLog, cascadeFrom: [] });
   }
@@ -611,7 +696,7 @@ export default class FishAndSlips {
     this.round.resolution = resolution;
     this._pushLog(resolution);
 
-    if (this.roundsPlayed >= this.roundLimit) {
+    if (!this.pendingGameEnd && this.roundsPlayed >= this.roundLimit) {
       this._checkOvertimeOrEnd();
     }
     this.ctx.push();
@@ -645,12 +730,13 @@ export default class FishAndSlips {
   // DUEL! (highest/second-highest ties, and newcomer join-duels)
   // ------------------------------------------------------------------
 
+  /** A race whenever there is nobody else at the table who could vote. */
   /** Total seated players determines race-vs-vote (note: "2-player game"
    *  races, "3+ player game" votes). This is the whole game's roster size
    *  at the moment the DUEL triggers, not merely how many are tied --
    *  see build report for why. */
-  _duelMode() {
-    return this._seatedIds().length <= 2 ? "race" : "vote";
+  _duelMode(candidateIds) {
+    return this._seatedIds().every((id) => candidateIds.includes(id)) ? "race" : "vote";
   }
 
   _pushDuel({
@@ -663,7 +749,7 @@ export default class FishAndSlips {
     confirmedHighestId = null,
     confirmedHighestValue = null,
   }) {
-    const mode = this._duelMode();
+    const mode = this._duelMode(candidateIds);
     const duel = {
       reason, // 'highest' | 'second' | 'newcomer'
       candidateIds,
@@ -754,6 +840,11 @@ export default class FishAndSlips {
   }
 
   _maybeResolveVote(duel) {
+    if (this._seatedIds().every((id) => duel.candidateIds.includes(id))) {
+      // Every voter has left, so nobody can break this tie.
+      this._settleDuelWinner(duel, seededPick(duel.candidateIds, this.ctx.random));
+      return;
+    }
     if (Object.keys(duel.votes).length === 0) return;
     if (this._pendingVoters(duel).length > 0) return;
     this._tallyAndAdvanceVote(duel);
@@ -814,15 +905,19 @@ export default class FishAndSlips {
       if (!this.poach.candidateIds.includes(playerId)) this.poach.candidateIds.push(playerId);
       return;
     }
+    let earlier = [];
     // Interrupt whatever was happening -- the note voids the round in
     // progress unconditionally on a Fresh Catch / Poach.
     if (this.phase === "duel") {
       const duel = this.duelStack[0];
       if (duel && duel.mode === "race") this.ctx.clearTimer("duelRace");
+      // Newcomers already DUEL-ing for the Market start over with this one
+      // included; dropping them here left them with no Haul at all.
+      if (duel && duel.reason === "newcomer") earlier = duel.poolSnapshot.map((c) => c.id).filter((id) => this._isSeated(id));
     }
     this.duelStack = [];
     this.poach = {
-      candidateIds: [playerId],
+      candidateIds: [...earlier, playerId],
       priorPhase: this.phase,
       endsAt: this.ctx.now() + POACH_WINDOW_MS,
     };
@@ -855,20 +950,22 @@ export default class FishAndSlips {
       reason: "newcomer",
       candidateIds: candidates,
       value: null,
-      onResolved: (winnerId) => {
-        const losers = candidates.filter((id) => id !== winnerId);
-        if (winnerId == null) {
-          // Degenerate: a newcomer join-duel is only ever 'vote' mode in
-          // practice (see build report), but guard the 'race'-timeout path
-          // anyway rather than assume -- seeded pick keeps this terminating
-          // and fair instead of silently dropping the newcomers' stashes.
-          const forced = seededPick(candidates, this.ctx.random);
-          this._awardPoach(forced, bank, candidates.filter((id) => id !== forced));
-          return;
-        }
-        this._awardPoach(winnerId, bank, losers);
-      },
+      // The full field, kept because candidateIds shrinks on a re-vote and
+      // every loser is still owed their consolation Haul.
+      poolSnapshot: candidates.map((id) => ({ id })),
+      onResolved: (winnerId) => this._finishNewcomerDuel(candidates, winnerId),
     });
+  }
+
+  _finishNewcomerDuel(field, winnerId) {
+    const here = field.filter((id) => this._isSeated(id));
+    if (here.length === 0) {
+      this._startRound();
+      return;
+    }
+    // Unclaimed race: pick one rather than leave newcomers with nothing.
+    const winner = winnerId != null && here.includes(winnerId) ? winnerId : seededPick(here, this.ctx.random);
+    this._awardPoach(winner, this._bank(), here.filter((id) => id !== winner));
   }
 
   _awardPoach(winnerId, bank, loserIds) {
@@ -897,7 +994,11 @@ export default class FishAndSlips {
     }
     const duel = this.duelStack[0];
     if (duel && this.phase === "duel") {
-      if (duel.mode === "vote") delete duel.votes[playerId];
+      if (duel.mode === "vote") {
+        delete duel.votes[playerId];
+        // Votes for someone who left don't count; those voters choose again.
+        for (const [voter, choice] of Object.entries(duel.votes)) if (choice === playerId) delete duel.votes[voter];
+      }
 
       if (duel.candidateIds.includes(playerId)) {
         // A DUEL candidate left mid-duel (either mode). Remaining
@@ -994,6 +1095,7 @@ export default class FishAndSlips {
   }
 
   displayView() {
+    for (const p of this.ctx.players) this.names[p.id] = p.name;
     const base = {
       bank: this._bank(),
       roundsPlayed: this.roundsPlayed,
@@ -1039,8 +1141,12 @@ export default class FishAndSlips {
       view: "bidding",
       data: {
         ...base,
-        submittedCount: this.round.submittedIds.length,
+        submittedCount: this.round.participantIds.filter((id) => this.round.submittedIds.includes(id)).length,
         participantCount: this.round.participantIds.length,
+        // Names only -- never anything about what anyone cast.
+        waitingFor: this.round.participantIds
+          .filter((id) => !this.round.submittedIds.includes(id))
+          .map((id) => ({ id, name: this._name(id), connected: this._isConnected(id) })),
       },
     };
   }
@@ -1050,6 +1156,7 @@ export default class FishAndSlips {
     // Names resolved server-side so the client never needs to cross-reference.
     const withNames = { ...resolution };
     if (withNames.winnerId) withNames.winnerName = this._name(withNames.winnerId);
+    if (withNames.tariffPaidToId) withNames.tariffPaidToName = this._name(withNames.tariffPaidToId);
     if (withNames.candidateIds) {
       withNames.candidateNames = withNames.candidateIds.map((id) => this._name(id));
     }
@@ -1114,7 +1221,7 @@ export default class FishAndSlips {
         ...base,
         hasSubmitted: this.round.submittedIds.includes(playerId),
         myBid, // only ever this player's own value -- see round.bids access pattern above
-        waitingOn: this._pendingBidders().length,
+        waitingOn: this.round.participantIds.filter((id) => !this.round.submittedIds.includes(id)).length,
       },
     };
   }
@@ -1155,6 +1262,8 @@ export default class FishAndSlips {
       poach: this.poach,
       pendingGameEnd: this.pendingGameEnd,
       hopeUnlocked: this.hopeUnlocked,
+      names: this.names,
+      awaySince: this.awaySince,
       recentLog: this.recentLog,
     };
   }
@@ -1178,6 +1287,8 @@ export default class FishAndSlips {
     this.pendingGameEnd = saved.pendingGameEnd ?? null;
     this.hopeUnlocked = saved.hopeUnlocked ?? false;
     this.recentLog = saved.recentLog ?? [];
+    this.names = saved.names ?? {};
+    this.awaySince = saved.awaySince ?? {};
 
     // Rebuild duel frames with a live onResolved closure. Every duel this
     // game ever pushes resolves through exactly one of two shapes: a
@@ -1211,14 +1322,7 @@ export default class FishAndSlips {
 
     if (d.reason === "newcomer") {
       duel.onResolved = (winnerId) => {
-        const bank = this._bank();
-        const originalCandidates = d.candidateIds; // the full original newcomer pool
-        if (winnerId == null) {
-          const forced = seededPick(originalCandidates, this.ctx.random);
-          this._awardPoach(forced, bank, originalCandidates.filter((id) => id !== forced));
-          return;
-        }
-        this._awardPoach(winnerId, bank, originalCandidates.filter((id) => id !== winnerId));
+        this._finishNewcomerDuel((d.poolSnapshot || d.candidateIds.map((id) => ({ id }))).map((c) => c.id), winnerId);
       };
       return duel;
     }
@@ -1226,7 +1330,7 @@ export default class FishAndSlips {
     // 'highest' or 'second'.
     duel.onResolved = (winnerId) => {
       if (winnerId == null) {
-        for (const id of d.candidateIds) this.stashes[id] = STARTING_STASH;
+        for (const id of d.candidateIds) if (this._isSeated(id)) this.stashes[id] = STARTING_STASH;
         this._finishRoundResolved({ kind: "duelUnclaimed", candidateIds: d.candidateIds });
         return;
       }

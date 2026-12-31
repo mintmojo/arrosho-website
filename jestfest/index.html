@@ -42,7 +42,7 @@
     </div>
     <form class="jf-join-fields" id="join-form">
       <div id="join-code-mount"></div>
-      <input class="jf-field" id="join-name" type="text" placeholder="Your name" maxlength="40" autocomplete="off" autocapitalize="words">
+      <input class="jf-field" id="join-name" type="text" placeholder="Your name" maxlength="24" autocomplete="off" autocapitalize="words">
       <button class="jf-join-submit" id="join-submit" type="submit" disabled aria-label="Join room"></button>
     </form>
     <p class="jf-join-error" id="join-error"></p>
@@ -118,7 +118,7 @@
       errorEl.textContent = 'Room codes are 4 characters.';
       return;
     }
-    const name = nameInput.value.trim().slice(0, 40);
+    const name = nameInput.value.trim().slice(0, 24);
     location.href = `${joinUrl(code)}&name=${encodeURIComponent(name)}`;
   });
 </script>

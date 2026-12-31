@@ -20,7 +20,7 @@ HTTP (relay origin):
 - `GET  /room/:code/exists` -> `200 {"exists":true,"state":"lobby"}` | `404`
 
 WebSocket:
-- Display:    `wss://<relay>/room/:code/ws?role=display`
+- Display:    `wss://<relay>/room/:code/ws?role=display&rt=<reconnectToken|empty>`
 - Controller: `wss://<relay>/room/:code/ws?role=controller&name=<urlenc>&rt=<reconnectToken|empty>`
 
 All frames are JSON objects with a `t` (type) field. Unknown `t` MUST be ignored, not errored.
@@ -52,8 +52,8 @@ All frames are JSON objects with a `t` (type) field. Unknown `t` MUST be ignored
 ## 4. Room rules (relay-enforced, not client)
 - Code: 4 chars from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no O/0/I/1). Regenerate on collision with an open room.
 - Duplicate name -> append ` (2)`, ` (3)`… Never reject a join for a name clash.
-- Second `role=display` connection while one is live -> `error/display_taken`, close.
-- Display disconnect -> room ends immediately (`ended/display_left`). v1 non-goal: host migration.
+- The first display's `hello` carries a `reconnectToken`. Any later `role=display` connection without that token (`&rt=`) -> `error/display_taken`, close. With it, it takes the seat over. **(v1.2)**
+- Display disconnect -> room held for `RECONNECT_GRACE_MS`, then `ended/display_left`. **(v1.2, was: ends immediately.)** v1 non-goal: host migration to another device.
 - Controller disconnect -> `connected:false`, seat held **180s** (`RECONNECT_GRACE_MS`). Rejoin with matching `rt` OR same name restores the same `playerId` and `brTotal`.
 - Room inactivity timeout **6h** (`ROOM_TTL_MS`). On end, DO storage is **explicitly deleted** — see spec §10, hibernation means state lives in SQLite, so it must be removed on purpose.
 - Use the **WebSocket Hibernation API** (`state.acceptWebSocket`), not a bare `addEventListener` — an idle room must not burn compute.
@@ -152,3 +152,13 @@ Rules:
 - Renderers must be safe to call repeatedly; the shell re-renders on every server push.
 - Never use `innerHTML` with server- or player-supplied text (player names and answers are
   attacker-controlled). Use `api.el` / `textContent`.
+
+## v1.3 (2026-12-30)
+
+All additions are optional on both sides, so an older client or relay keeps working.
+
+- `hello` and `pong` carry `now` (server ms epoch). Clients count down against it, so a phone with a wrong clock still shows the right time.
+- `display` frames carry `step`, a number that goes up each time the big screen moves on. `advance` may send it back (`{"t":"advance","step":12}`); if it no longer matches, the relay ignores the tap. This is what stops a double tap from skipping a results screen.
+- A display closed with reason `replaced` lost its seat to another tab holding the same token and must not reconnect on its own.
+- Game modules may implement `onPlayerDisconnect(playerId)`, called when a player's last socket drops (the seat is still held for `RECONNECT_GRACE_MS`).
+- `test/fuzz.mjs` plays thousands of messy games against `src/` on a fake clock: `node test/fuzz.mjs src 1500`.

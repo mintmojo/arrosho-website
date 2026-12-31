@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jest Fest on the TV</title>
+<meta name="description" content="Jest Fest's shared screen: room code, roster, game picker and the game itself.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFD02E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/display.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Modak&display=swap">
+<link rel="stylesheet" href="css/smart-mouth.css">
+<link rel="stylesheet" href="css/fish-and-slips.css">
+<link rel="stylesheet" href="css/tutorial.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Jest Fest">
+</head>
+<body class="jf-display">
+<div id="app"></div>
+<script type="module" src="js/display.js"></script>
+<script>
+  // Registered late and failure-tolerant: the app must work even if the
+  // service worker is unavailable (private mode, http, unsupported browser).
+  //
+  // The reload dance below exists because of a real outage: v1 of this worker
+  // used a plain fetch(), which reads the browser HTTP cache, so "network
+  // first" silently became "cache first" and devices kept running deleted
+  // code after a deploy. Clearing site data by hand is not something a guest
+  // at a party will ever do, so the page now forces an update check on every
+  // load and reloads itself once when a new worker takes control.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").then((reg) => {
+        // Ask right now whether a newer sw.js exists, rather than waiting for
+        // the browser's own (much lazier) update schedule.
+        reg.update().catch(() => {});
+        setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+      }).catch(() => {});
+
+      // When a new worker claims this page, reload once so the fresh assets
+      // are actually the ones running. The sessionStorage guard makes a
+      // reload loop impossible even if something goes wrong.
+      let reloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloading) return;
+        try {
+          if (sessionStorage.getItem("jf-sw-reloaded") === "1") return;
+          sessionStorage.setItem("jf-sw-reloaded", "1");
+        } catch (e) { /* private mode: fall through, the guard below still holds */ }
+        reloading = true;
+        location.reload();
+      });
+    });
+  }
+</script>
+</body>
+</html>

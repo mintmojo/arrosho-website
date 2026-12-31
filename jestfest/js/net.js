@@ -56,6 +56,8 @@ export function buildRoomCodeInput(initial, onChange) {
     const box = el('input', {
       maxlength: '1', inputmode: 'text', autocapitalize: 'characters',
       autocomplete: 'off', value: initial[i] || '',
+      // Tapping a filled box selects it, so a wrong letter can just be typed over.
+      onFocus: (e) => e.target.select(),
       onInput: (e) => {
         const clean = sanitizeRoomCode(e.target.value).slice(-1);
         e.target.value = clean;
@@ -142,19 +144,65 @@ export function loadReconnect(code) {
   }
 }
 
+// The same seat, remembered per phone rather than per tab. Scanning the QR code
+// again opens a new tab, which used to come back as "Ann (2)" with no points.
+// Only used when the same name is typed, so two people can still share a device.
+const SEAT_KEY = 'jestfest:seat';
+
+export function rememberedSeat(code) {
+  try {
+    const s = JSON.parse(localStorage.getItem(SEAT_KEY) || 'null');
+    return s && s.code === code && s.rt ? s : null;
+  } catch { return null; }
+}
+
+function seatTokenFor(code, name) {
+  const s = rememberedSeat(code);
+  return s && s.name.toLowerCase() === String(name || '').trim().toLowerCase() ? s.rt : '';
+}
+
 export function saveReconnect(code, { reconnectToken, name } = {}) {
   try {
     if (reconnectToken) sessionStorage.setItem(rtKey(code), reconnectToken);
     if (name) sessionStorage.setItem(nameKey(code), name);
+    if (reconnectToken && name) localStorage.setItem(SEAT_KEY, JSON.stringify({ code, name, rt: reconnectToken }));
   } catch { /* ignore — reconnect just won't survive a reload */ }
+}
+
+// The Display's own seat. sessionStorage is per tab, so a refresh resumes the
+// same room while a new tab still hosts a new one.
+const HOST_KEY = 'jestfest:host';
+
+export function loadHostSeat() {
+  try {
+    const seat = JSON.parse(sessionStorage.getItem(HOST_KEY) || 'null');
+    return seat && isCompleteRoomCode(seat.code) && seat.reconnectToken ? seat : null;
+  } catch { return null; }
+}
+
+export function clearHostSeat() {
+  try { sessionStorage.removeItem(HOST_KEY); } catch { /* ignore */ }
+}
+
+function saveHostSeat(code, reconnectToken) {
+  try { sessionStorage.setItem(HOST_KEY, JSON.stringify({ code, reconnectToken })); } catch { /* ignore */ }
 }
 
 export function clearReconnect(code) {
   try {
     sessionStorage.removeItem(rtKey(code));
     sessionStorage.removeItem(nameKey(code));
+    if (rememberedSeat(code)) localStorage.removeItem(SEAT_KEY);
   } catch { /* ignore */ }
 }
+
+// ---------------------------------------------------------------------
+// Server clock. Deadlines arrive as the server's time, and phones are often
+// tens of seconds off, which made timers read wrong on just that phone.
+// ---------------------------------------------------------------------
+
+let clockOffset = 0;
+export function serverNow() { return Date.now() + clockOffset; }
 
 // ---------------------------------------------------------------------
 // RoomSocket
@@ -164,9 +212,11 @@ const BACKOFF_STEPS_MS = [1000, 2000, 4000, 8000];
 const BACKOFF_CAP_MS = 15000;
 const RECONNECT_GRACE_MS = 180000; // spec §4 / PROTOCOL.md §4
 const PING_MS = 25000; // PROTOCOL.md §3
+const WAKE_TIMEOUT_MS = 2500; // same, right after the screen comes back on
+const PONG_TIMEOUT_MS = 6000; // no reply to a ping in this long = the connection is dead
 
 const FATAL_ERROR_CODES = new Set([
-  'room_not_found', 'bad_role', 'room_full', 'display_taken', 'not_allowed',
+  'room_not_found', 'bad_role', 'room_full', 'display_taken',
 ]);
 
 function backoffDelay(attempt) {
@@ -183,19 +233,20 @@ function backoffDelay(attempt) {
  *             detail: the frame's payload (PROTOCOL.md §2)
  *
  * 'lost' means: give up, this socket will not reconnect itself again
- * (grace window expired, a fatal server error arrived, or — for the display
- * role — the connection dropped at all, since the relay ends the room the
- * instant a display disconnects; PROTOCOL.md §4).
+ * (grace window expired or a fatal server error arrived). Both roles retry for
+ * the same grace window (PROTOCOL.md §4, v1.2).
  */
 export class RoomSocket extends EventTarget {
-  constructor({ role, code, name = '' }) {
+  constructor({ role, code, name = '', reconnectToken = '' }) {
     super();
     if (role !== 'display' && role !== 'controller') throw new Error(`bad role: ${role}`);
     this.role = role;
     this.code = code;
     this.name = name;
     this.playerId = null;
-    this.reconnectToken = role === 'controller' ? loadReconnect(code).reconnectToken : '';
+    this.reconnectToken = role === 'controller' 
+      ? (loadReconnect(code).reconnectToken || seatTokenFor(code, name))
+      : reconnectToken;
 
     this.ws = null;
     this._pingTimer = null;
@@ -206,13 +257,49 @@ export class RoomSocket extends EventTarget {
     this._explicitlyClosed = false;
     this._fatalCode = null;
 
+    // A locked phone comes back with a socket that looks open but is dead, or
+    // with a retry still many seconds away. Check the moment the screen is on.
+    this._onWake = () => { if (document.visibilityState !== 'hidden') this.checkNow(); };
+    document.addEventListener('visibilitychange', this._onWake);
+    window.addEventListener('pageshow', this._onWake);
+    window.addEventListener('online', this._onWake);
+
     this._open();
+  }
+
+  /** Is this connection really alive? If not, reconnect right now. */
+  checkNow() {
+    if (this._explicitlyClosed || this._fatalCode) return;
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) { this._ping(WAKE_TIMEOUT_MS); return; }
+    if (this.ws && this.ws.readyState === WebSocket.CONNECTING) return;
+    this.retryNow();
+  }
+
+  _ping(timeout = PONG_TIMEOUT_MS) {
+    const ws = this.ws;
+    this.send('ping', {});
+    clearTimeout(this._pongTimer);
+    this._pongTimer = setTimeout(() => {
+      if (this.ws !== ws) return;
+      this.ws = null; // stop listening to the dead socket; its close event can take minutes
+      try { ws.close(); } catch { /* already gone */ }
+      this._stopPing();
+      this._disconnectedAt = Date.now();
+      this._attempt = 1; // shows "Reconnecting…" and backs off from here if this try fails
+      this._open();
+    }, timeout);
+  }
+
+  _stopPing() {
+    clearInterval(this._pingTimer);
+    clearTimeout(this._pongTimer);
+    this._pingTimer = null;
   }
 
   _wsUrl() {
     const base = RELAY_URL.replace(/\/$/, '');
     if (this.role === 'display') {
-      return `${base}/room/${this.code}/ws?role=display`;
+      return `${base}/room/${this.code}/ws?role=display&rt=${encodeURIComponent(this.reconnectToken || '')}`;
     }
     const rt = encodeURIComponent(this.reconnectToken || '');
     const name = encodeURIComponent(this.name || '');
@@ -229,9 +316,11 @@ export class RoomSocket extends EventTarget {
       return;
     }
     this.ws = ws;
-    ws.addEventListener('open', () => this._onOpen());
-    ws.addEventListener('message', (ev) => this._onMessage(ev));
-    ws.addEventListener('close', () => this._onClose());
+    // Ignore anything from a socket that has since been replaced.
+    const current = (fn) => (ev) => { if (this.ws === ws) fn(ev); };
+    ws.addEventListener('open', current(() => this._onOpen()));
+    ws.addEventListener('message', current((ev) => this._onMessage(ev)));
+    ws.addEventListener('close', current((ev) => this._onClose(ev)));
     ws.addEventListener('error', () => { /* the close event that follows drives recovery */ });
   }
 
@@ -241,7 +330,7 @@ export class RoomSocket extends EventTarget {
     this._everOpened = true;
     this._status('open');
     clearInterval(this._pingTimer);
-    this._pingTimer = setInterval(() => this.send('ping', {}), PING_MS);
+    this._pingTimer = setInterval(() => this._ping(), PING_MS);
   }
 
   _onMessage(ev) {
@@ -249,12 +338,19 @@ export class RoomSocket extends EventTarget {
     try { frame = JSON.parse(ev.data); } catch { return; }
     if (!frame || typeof frame.t !== 'string') return; // ignore malformed frames
 
+    clearTimeout(this._pongTimer); // any frame at all proves the connection is alive
+    if (typeof frame.now === 'number') clockOffset = frame.now - Date.now();
+
     if (frame.t === 'hello') {
       this.playerId = frame.playerId ?? this.playerId;
       if (typeof frame.name === 'string') this.name = frame.name;
       if (this.role === 'controller' && frame.reconnectToken) {
         this.reconnectToken = frame.reconnectToken;
         saveReconnect(this.code, { reconnectToken: frame.reconnectToken, name: this.name });
+      }
+      if (this.role === 'display' && frame.reconnectToken) {
+        this.reconnectToken = frame.reconnectToken;
+        saveHostSeat(this.code, frame.reconnectToken);
       }
     }
 
@@ -268,10 +364,12 @@ export class RoomSocket extends EventTarget {
     this.dispatchEvent(new CustomEvent('frame', { detail: frame }));
   }
 
-  _onClose() {
-    clearInterval(this._pingTimer);
-    this._pingTimer = null;
+  _onClose(ev) {
+    this._stopPing();
     this.ws = null;
+    // Another tab took this screen's seat. Reconnecting would just take it
+    // back, and the two tabs would fight over the room forever.
+    if (ev && ev.reason === 'replaced') { this._fatalCode = 'replaced'; this._status('replaced'); return; }
     if (this._explicitlyClosed) { this._status('closed'); return; }
     this._afterDrop();
   }
@@ -279,23 +377,7 @@ export class RoomSocket extends EventTarget {
   _afterDrop() {
     if (this._fatalCode) { this._status('closed'); return; }
 
-    if (this.role !== 'controller') {
-      // Display: the relay ends the room the instant the display socket
-      // drops (PROTOCOL.md §4), so reconnecting a socket that WAS open
-      // wouldn't recover a room that no longer exists. The one exception is
-      // a transient failure on the very first connect attempt (e.g. a cold
-      // Durable Object) — give that a few short retries before giving up.
-      if (!this._everOpened && this._attempt < 3) {
-        this._status('reconnecting');
-        const delay = backoffDelay(this._attempt++);
-        this._reconnectTimer = setTimeout(() => this._open(), delay);
-        return;
-      }
-      this._status('lost');
-      return;
-    }
-
-    // Controller: retry with backoff for the full reconnect grace window.
+    // Retry with backoff for the full reconnect grace window.
     if (this._disconnectedAt == null) this._disconnectedAt = Date.now();
     const elapsed = Date.now() - this._disconnectedAt;
     if (elapsed >= RECONNECT_GRACE_MS) {
@@ -328,7 +410,8 @@ export class RoomSocket extends EventTarget {
   }
 
   action(action, fields = {}) { return this.send('action', { action, ...fields }); }
-  advance() { return this.send('advance', {}); }
+  /** `step` names the screen the button was on, so a double tap can't skip the next one. */
+  advance(step) { return this.send('advance', typeof step === 'number' ? { step } : {}); }
   start(gameId) { return this.send('start', { gameId }); }
   endGame() { return this.send('endgame', {}); }
   endRoom() { return this.send('endroom', {}); }
@@ -340,7 +423,10 @@ export class RoomSocket extends EventTarget {
   close() {
     this._explicitlyClosed = true;
     clearTimeout(this._reconnectTimer);
-    clearInterval(this._pingTimer);
+    this._stopPing();
+    document.removeEventListener('visibilitychange', this._onWake);
+    window.removeEventListener('pageshow', this._onWake);
+    window.removeEventListener('online', this._onWake);
     if (this.ws) this.ws.close();
   }
 }

@@ -13,17 +13,24 @@
 // blank screen.
 
 import { el, clear } from './el.js';
+import { serverNow } from './net.js';
 
 const moduleCache = new Map();
+// Modules that have finished loading. Once a game is in here its frames render
+// synchronously, inside the caller's clear()/captureFocus() pass. Awaiting an
+// already-loaded module still yields a tick, so focus was being restored before
+// the textarea existed again, and the phone keyboard closed mid-answer.
+const readyModules = new Map();
 
 function loadGame(gameId) {
   if (!moduleCache.has(gameId)) {
     moduleCache.set(
       gameId,
       import(`../games/${gameId}.js`)
-        .then((m) => m.default)
+        .then((m) => { readyModules.set(gameId, m.default); return m.default; })
         .catch((err) => {
-          console.warn(`[shell] no client renderer module for game "${gameId}" yet`, err);
+          console.warn(`[shell] could not load the "${gameId}" screens`, err);
+          moduleCache.delete(gameId); // a Wi-Fi blip here must not break the game for the whole night
           return null;
         })
     );
@@ -44,7 +51,7 @@ export function preloadGame(gameId) {
  * @param {'display'|'controller'} side
  * @param {object} api  see makeApi() below
  */
-export async function renderGameFrame(mount, frame, side, api, fallbackGameId) {
+export function renderGameFrame(mount, frame, side, api, fallbackGameId) {
   const { view, data } = frame || {};
   // The relay is supposed to stamp `gameId` on every frame (PROTOCOL.md §2),
   // but the client already knows which game is running from the room frame's
@@ -57,7 +64,14 @@ export async function renderGameFrame(mount, frame, side, api, fallbackGameId) {
     mount.appendChild(missingRendererNode(null, gameId, side, view));
     return;
   }
-  const game = await loadGame(gameId);
+  if (readyModules.has(gameId)) {
+    mountFrame(mount, readyModules.get(gameId), gameId, side, view, data, api);
+    return;
+  }
+  loadGame(gameId).then((game) => mountFrame(mount, game, gameId, side, view, data, api));
+}
+
+function mountFrame(mount, game, gameId, side, view, data, api) {
   clear(mount);
 
   const renderer = game && game[side] && game[side][view];
@@ -100,10 +114,17 @@ function missingRendererNode(game, gameId, side, view) {
  * @param {() => {code: string, players: any[]}} getRoom  latest room snapshot
  * @param {() => ({id, name, brTotal}|null)} [getMe]  omit on the display side
  */
-export function makeApi(socket, getRoom, getMe) {
+export function makeApi(socket, getRoom, getMe, step) {
+  // Taps made while reconnecting go nowhere, so say so instead of looking broken.
+  const sent = (ok) => {
+    if (!ok) { showToast({ level: 'warn', text: 'Reconnecting. Try that again in a second.' }); socket.checkNow(); }
+    return ok;
+  };
   return {
-    send: (action, fields = {}) => socket.action(action, fields),
-    advance: () => socket.advance(),
+    send: (action, fields = {}) => sent(socket.action(action, fields)),
+    sendQuietly: (action, fields = {}) => socket.action(action, fields),
+    advance: () => sent(socket.advance(step)),
+    now: serverNow,
     countdown: (node, endsAt) => startCountdown(node, endsAt),
     get me() { return getMe ? getMe() : null; },
     get players() { return getRoom().players || []; },
@@ -118,9 +139,16 @@ export function makeApi(socket, getRoom, getMe) {
  *  decides time is up). */
 function startCountdown(node, endsAt) {
   let raf = null;
+  let first = true;
   const tick = () => {
-    const msLeft = Math.max(0, endsAt - Date.now());
-    node.textContent = String(Math.ceil(msLeft / 1000));
+    // Every re-render starts a fresh countdown; let the old ones stop.
+    if (!first && !node.isConnected) return;
+    first = false;
+    const msLeft = Math.max(0, endsAt - serverNow());
+    const secs = String(Math.ceil(msLeft / 1000));
+    if (node.textContent !== secs) node.textContent = secs;
+    const box = node.closest('[data-countdown], .kw-countdown');
+    if (box) box.dataset.urgent = String(msLeft <= 10000);
     if (msLeft > 0) raf = requestAnimationFrame(tick);
   };
   tick();
@@ -155,7 +183,7 @@ export function showToast({ level = 'info', text = '' }) {
  *  no red, no modal, just a quiet pulse. Hidden entirely once open/closed. */
 export function renderConnBanner(mount, state) {
   clear(mount);
-  if (state === 'open' || state === 'closed' || !state) return;
+  if (state === 'open' || state === 'closed' || state === 'replaced' || !state) return;
   const label = state === 'connecting' ? 'Connecting…'
     : state === 'reconnecting' ? 'Reconnecting…'
     : state === 'lost' ? 'Connection lost'
