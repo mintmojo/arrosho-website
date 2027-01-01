@@ -9,7 +9,8 @@
   "durable_objects": {
     "bindings": [
       { "name": "ROOM", "class_name": "Room" },
-      { "name": "REPORTS", "class_name": "Reports" } // all bug reports, in one object
+      { "name": "REPORTS", "class_name": "Reports" }, // all bug reports, in one object
+      { "name": "CARDS", "class_name": "Cards" } // every voted-in Potholes card, in one object
     ]
   },
 
@@ -20,7 +21,8 @@
   // on purpose when a room ends rather than relying on the DO evaporating.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Room"] },
-    { "tag": "v2", "new_sqlite_classes": ["Reports"] }
+    { "tag": "v2", "new_sqlite_classes": ["Reports"] },
+    { "tag": "v3", "new_sqlite_classes": ["Cards"] }
   ],
 
   "observability": {

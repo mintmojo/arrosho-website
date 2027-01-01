@@ -174,3 +174,23 @@ Players can pick their character. Optional on both sides.
 - Each player in `room` carries `looks`, `{cat?, mouth?}`: what they picked, or missing if they haven't. Clients only offer picking when `looks` is there.
 - Controller sends `{"t":"look","kind":"cat"|"mouth","id":"pirate"}`. Works in the lobby and mid-game. `id` is up to 24 of `a-z 0-9 -`; the relay doesn't know the list, it only refuses one that another player already holds (that player gets a `toast`).
 - Who gets what without picking is worked out by the clients (`jestfest/js/looks.js`), the same way on every screen.
+
+## v1.6 (2026-12-31)
+
+Added for Potholes. Older games and clients are not affected.
+
+- `hostAction` takes `action: 'gameOption'` with `{key, value}`: a setting or button of the running game, such as which packs are in, or pause. `value` is a string, number or boolean. It goes to the module's `onHostAction({action, key, value})`, which decides what is allowed.
+- `ctx.memory` is a plain object of the game's own that lasts from one game to the next and is deleted with the room. Potholes keeps the player-made cards and already-seen prompts there.
+- In renderers, `api.host(key, value)` sends a `gameOption` (TV only).
+
+## v1.7 (2026-12-31)
+
+Player-made Potholes cards are kept for good, in the `Cards` Durable Object (`src/cards.js`). This is the one thing that outlives a room, besides bug reports.
+
+- `GET /cards` -> `200 {cards:[{id, at, text, pack}]}`, newest first. There is no public way to add one; only rooms can.
+- A module with `static usesSavedCards = true` finds the newest 400 in `ctx.memory.kept` when it starts. `ctx.saveCard({text, pack})` adds one. The room holds on to it and retries until the store has it.
+- To take a card out, add its words to `src/games/potholes-removed.js` and deploy.
+
+## v1.8 (2026-12-31)
+
+`ctx.night` is like `ctx.memory`, but shared by every game in the room. Potholes puts the decks in play there (`packs`), and both it and Smart Mouth list which shared prompts have been used (`seenShared`). The shared prompts are in `src/games/shared-prompts.js`.

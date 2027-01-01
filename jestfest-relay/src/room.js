@@ -98,9 +98,38 @@ export class Room {
     this.loaded = true;
   }
 
+  // v1.7: player-made cards, kept in the Cards object (src/cards.js).
+  cardStore() {
+    return this.env && this.env.CARDS ? this.env.CARDS.get(this.env.CARDS.idFromName("all")) : null;
+  }
+
+  /** Sends any cards still waiting. If that fails they stay, and go next time. */
+  async sendCards() {
+    const store = this.cardStore();
+    const cards = this.meta && this.meta.unsaved;
+    if (!store || !cards || !cards.length) return;
+    const sent = new Set(cards);
+    try {
+      const r = await store.fetch("https://internal/", { method: "POST", body: JSON.stringify({ cards }) });
+      if (r.ok) this.meta.unsaved = this.meta.unsaved.filter((c) => !sent.has(c));
+    } catch (e) { this.logGameError("sendCards", e); }
+  }
+
+  /** The newest saved cards, or null when they can't be had. */
+  async savedCards() {
+    const store = this.cardStore();
+    if (!store) return null;
+    try {
+      const r = await store.fetch("https://internal/?limit=400");
+      return r.ok ? (await r.json()).cards.map(({ text, pack }) => ({ text, pack })) : null;
+    } catch (e) { this.logGameError("savedCards", e); return null; }
+  }
+
   /** Write the in-memory cache back to storage and reschedule the alarm. */
   async flush() {
     if (!this.meta) return; // room ended/never existed this tick; nothing to persist
+    await this.sendCards();
+    if (!this.meta) return;
     const toWrite = { meta: this.meta, players: this.players, timers: this.timers };
     if (this.game) {
       try {
@@ -541,6 +570,16 @@ export class Room {
       now: () => room.now(),
       end: (awards) => room.gameEnd(awards),
       random: () => room.random(),
+      /** v1.6: a plain object of this game's own that lasts from one game to
+       *  the next, until the room closes. Change it in place. */
+      get memory() {
+        const all = (room.meta.memory ||= {});
+        return (all[room.meta.currentGame] ||= {});
+      },
+      /** v1.8: like memory, but every game in this room shares it. */
+      get night() { return (room.meta.night ||= {}); },
+      /** v1.7: keep a card for good. It waits in `unsaved` until the store has it. */
+      saveCard: (card) => { (room.meta.unsaved ||= []).push(card); },
     };
   }
 
@@ -626,6 +665,14 @@ export class Room {
       return;
     }
 
+    if (GameClass.usesSavedCards) {
+      await this.sendCards();
+      const saved = await this.savedCards();
+      if (!this.meta || this.meta.state === "in-game") return; // a second tap got here first
+      // If the store can't be reached, play on with what this room already had.
+      if (saved) ((this.meta.memory ||= {})[gameId] ||= {}).kept = [...saved, ...(this.meta.unsaved || [])];
+    }
+
     try {
       const game = new GameClass(this.buildCtx());
       this.game = game;
@@ -693,6 +740,24 @@ export class Room {
   async handleHostAction(msg) {
     if (!this.meta) return;
     const action = msg && msg.action;
+
+    // v1.6: a setting or button that belongs to the running game, such as which
+    // packs are in or the pause button. The game decides what is allowed.
+    if (action === "gameOption") {
+      const { key, value } = msg;
+      if (this.meta.state !== "in-game" || typeof key !== "string" || !["string", "number", "boolean"].includes(typeof value)) return;
+      const game = await this.ensureGameLoaded();
+      if (!game || typeof game.onHostAction !== "function") return;
+      try {
+        game.onHostAction({ action, key, value });
+      } catch (e) {
+        this.logGameError("onHostAction", e);
+        return;
+      }
+      this.pushAll();
+      return;
+    }
+
     const playerId = msg && msg.playerId;
     const value = Number(msg && msg.value);
     if (typeof playerId !== "string" || !Number.isFinite(value)) return;
@@ -799,6 +864,9 @@ export class Room {
         // already closed/closing
       }
     }
+
+    await this.sendCards(); // last chance for voted-in cards
+    if (!this.meta) return;
 
     // Requirement #3: nothing outlives the game night. SQLite-backed DO
     // storage does not evaporate on its own -- delete it explicitly.

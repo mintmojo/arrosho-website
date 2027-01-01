@@ -16,6 +16,7 @@ import { el, clear, captureFocus } from './el.js';
 import { propHat, crowd, fish, bigMouth, logoChip } from './party.js';
 import { createRoom, RoomSocket, joinUrl, loadHostSeat, clearHostSeat } from './net.js';
 import { renderQR } from './qr.js';
+import { cone } from './cars.js';
 import { playLesson, hasLesson } from './tutorial.js';
 import { sendReport, REPORT_RESULT, logSocket } from './report.js';
 import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } from './shell.js';
@@ -34,6 +35,13 @@ const GAME_LIBRARY = [
     blurb: 'Secret bids. Steal the Market.',
     minPlayers: 2,
     art: () => fish('?', '#FF9E7A'),
+  },
+  {
+    id: 'potholes',
+    title: 'Potholes',
+    blurb: 'Fill in the blank. The judge picks.',
+    minPlayers: 3,
+    art: cone,
   },
 ];
 
@@ -71,7 +79,7 @@ let lastRenderKey = null;
  *  every tap would replay the animations. */
 function calmPlayers() {
   const view = lastDisplayFrame && lastDisplayFrame.view;
-  if (room.state !== 'in-game' || view === 'bidding' || view === 'writing') return room.players;
+  if (room.state !== 'in-game' || view === 'bidding' || view === 'writing' || view === 'submit' || view === 'setup') return room.players;
   return room.players.map((p) => ({ ...p, looks: null }));
 }
 
@@ -310,7 +318,6 @@ function startSelected() {
 }
 
 function gameCard(g) {
-  const here = hereNow();
   return el('button', {
     class: 'jf-game-card pp-card', dataset: { game: g.id },
     'aria-pressed': String(g.id === selectedGameId),
@@ -319,8 +326,8 @@ function gameCard(g) {
     g.art(),
     el('div', {},
       el('h3', { class: 'pp-title' }, g.title),
-      el('p', {}, g.blurb),
-      el('span', { class: 'jf-game-min' }, here >= g.minPlayers ? `${g.minPlayers} or more players` : `${g.minPlayers} or more players, ${here} here so far`)));
+      el('p', {}, g.blurb)),
+    el('span', { class: 'jf-game-min' }, `${g.minPlayers}+`, el('small', {}, 'players')));
 }
 
 // ---------------------------------------------------------------------
@@ -356,7 +363,7 @@ function extractGameScores(gameId, frame) {
   if (gameId === 'fish-and-slips' && Array.isArray(frame.data.standings)) {
     return { label: 'Stash', rows: frame.data.standings.map((p) => ({ id: p.id, name: p.name, value: p.stash })) };
   }
-  if (gameId === 'kwiplash') {
+  if (gameId === 'kwiplash' || gameId === 'potholes') {
     const rows = frame.data.rows || frame.data.overall;
     if (Array.isArray(rows)) {
       return { label: 'Points', rows: rows.map((p) => ({ id: p.id, name: p.name, value: p.score })) };

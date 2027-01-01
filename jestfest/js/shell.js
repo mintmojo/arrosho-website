@@ -128,6 +128,8 @@ export function makeApi(socket, getRoom, getMe, step) {
     sendQuietly: (action, fields = {}) => socket.action(action, fields),
     checkConnection: () => socket.checkNow(),
     advance: () => sent(socket.advance(step)),
+    // v1.6, TV only: a setting or button of the running game, like its pause button.
+    host: (key, value) => sent(socket.hostAction('gameOption', { key, value })),
     now: serverNow,
     countdown: (node, endsAt) => startCountdown(node, endsAt),
     get me() { return getMe ? getMe() : null; },

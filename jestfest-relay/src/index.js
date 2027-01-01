@@ -6,6 +6,7 @@
 //   GET  /room/:code/ws?role=...    -> WebSocket upgrade, forwarded to the room's DO
 //   POST /report                    -> 201, a bug report (src/reports.js)
 //   GET  /reports?after=<id>        -> the reports, only with REPORTS_KEY
+//   GET  /cards                     -> every player-made Potholes card (src/cards.js)
 //
 // This file is intentionally thin: it only resolves a code to a Durable
 // Object and forwards. All room/game logic lives in src/room.js.
@@ -16,6 +17,7 @@ import { cleanReport, keyMatches, MAX_REPORT_BYTES } from "./reports.js";
 
 export { Room } from "./room.js";
 export { Reports } from "./reports.js";
+export { Cards } from "./cards.js";
 
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
@@ -71,6 +73,11 @@ export default {
 
     if (request.method === "POST" && pathname === "/report") return takeReport(request, env);
     if (request.method === "GET" && pathname === "/reports") return giveReports(request, env, url);
+
+    if (request.method === "GET" && pathname === "/cards") {
+      const r = await env.CARDS.get(env.CARDS.idFromName("all")).fetch("https://internal/");
+      return json(await r.json(), r.status);
+    }
 
     if (request.method === "POST" && pathname === "/room") {
       const code = await pickUnusedCode(env);

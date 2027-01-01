@@ -8,7 +8,8 @@
 // If a rule or a score changes there, change it here too.
 
 import { el } from './el.js';
-import { fish, bigMouth, hostFish } from './party.js';
+import { fish, bigMouth, hostFish, seatOf } from './party.js';
+import { car, cone, rutCar } from './cars.js';
 import { boat, catOf } from './cats.js';
 import { picture } from './slips.js';
 import { mouth, mouthOf } from './mouths.js';
@@ -68,6 +69,9 @@ function capsize(p, d, then) {
 
 const row = (...kids) => el('div', { class: 'tt-row' }, ...kids);
 const stack = (...kids) => el('div', { class: 'tt-stack' }, ...kids);
+/** Potholes: the prompt, with its hole or with an answer in it. */
+const hole = (text) => el('div', { class: 'ph-sign' }, el('h2', {}, 'Grandma’s secret to a long life: ', text ? el('mark', {}, text) : el('span', { class: 'ph-blank' }), '.'));
+const white = (text) => el('div', { class: 'ph-card tt-pop' }, text);
 const winner = (p) => row(person({ ...p, haul: 45 }, 0.2, at(0.9, el('div', { class: 'tt-prize tt-pop' }, '+1 Bragging Right'))));
 
 // ---------------------------------------------------------------------
@@ -128,6 +132,26 @@ const LESSONS = {
       { say: 'Five rounds. Most fish wins. Trust nobody.', ms: 5000, scene: ([a]) => winner(a) },
     ],
   },
+
+  potholes: {
+    title: 'Potholes',
+    host: cone,
+    who: (code, people, id) => { const seat = seatOf(people, id); return () => car(seat); },
+    steps: [
+      { say: 'This sentence has a hole in it.', sub: 'You have a hand full of cards. Play the funniest one that fits.', ms: 7500,
+        scene: () => stack(pop(0.1, hole()), row(...['A very confused Roomba.', 'Three raccoons in a trench coat.', 'An extremely stubborn goat.'].map((t, i) => at(0.9 + i * 0.4, white(t))))) },
+      { say: 'One person is the judge. Only the judge picks the winner.', sub: 'Next round it’s somebody else’s turn.', ms: 8000,
+        scene: ([a, b]) => row(person(a, 0.2, el('div', { class: 'tt-ten' }, 'Judge')), stack(pop(1.2, hole('three raccoons in a trench coat')), at(2.2, el('div', { class: 'tt-prize tt-pop' }, `${b.name} wins the round`)))) },
+      { say: 'Lose a few in a row and you’re in a rut. A rut earns you a token.', sub: 'Winning gets you out. Tokens you already have are yours to keep.', ms: 8500,
+        scene: ([, , c]) => row(...[0, 1, 2, 3].map((n) => at(0.2 + n * 0.8, el('div', { class: 'tt-rut tt-pop' }, rutCar(c.seat, n, 3), n < 3 ? null : el('b', { class: 'tt-ten' }, '+1 token'))))) },
+      { say: 'While the judge is picking, spend a token to fix your hand for next round.', sub: 'Still writing when the judge picks? You keep your token.', ms: 9500,
+        scene: () => row(...[['Repave', 'Swap out any cards'], ['Patch', 'Reword a card'], ['Pave', 'Write your own']].map(([name, what], i) =>
+          at(0.4 + i * 0.8, el('div', { class: 'tt-tool tt-pop pp-card' }, el('b', {}, name), what)))) },
+      { say: 'At the end, everyone votes on the cards you made. Keepers stay in the deck for good.', ms: 7500,
+        scene: () => row(at(0.2, white('My uncle’s boat, but on fire.')), stack(...['Keep it', 'Fill it in'].map((t, i) => at(1 + i * 0.6, el('div', { class: 'tt-tool tt-pop pp-card' }, el('b', {}, t)))))) },
+      { say: 'Win the most rounds to win the game. Drive safe.', ms: 5000, scene: ([a]) => winner(a) },
+    ],
+  },
 };
 
 export const hasLesson = (gameId) => gameId in LESSONS;
@@ -140,7 +164,7 @@ function castList(players, code, who) {
   const taken = new Set(real.map((p) => p.name.toLowerCase()));
   const spare = EXTRAS.filter((n) => !taken.has(n.toLowerCase()));
   while (real.length < 6) real.push({ id: `extra-${real.length}`, name: spare.shift() });
-  return real.slice(0, 6).map((p) => ({ name: p.name, art: who(code, real, p.id) }));
+  return real.slice(0, 6).map((p) => ({ name: p.name, seat: seatOf(real, p.id), art: who(code, real, p.id) }));
 }
 
 /**

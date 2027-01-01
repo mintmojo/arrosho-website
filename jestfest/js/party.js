@@ -49,7 +49,7 @@ export function propHat(i) {
 }
 
 /** A hat on somebody's head: `x` is its middle, `y` its brim. Hat 0 is the logo's. */
-const wornHat = (x, y, scale, colors = 0) => svgEl('g', { transform: `translate(${x - 80 * scale} ${y - 122 * scale}) scale(${scale})` }, hatParts(colors, { sticker: false, k: 1.35 }));
+export const wornHat = (x, y, scale, colors = 0) => svgEl('g', { transform: `translate(${x - 80 * scale} ${y - 122 * scale}) scale(${scale})` }, hatParts(colors, { sticker: false, k: 1.35 }));
 
 /** Seat number of a player, so their hat is the same on every screen. */
 export function seatOf(players, id) {

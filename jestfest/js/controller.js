@@ -18,7 +18,7 @@ import { renderGameFrame, makeApi, showToast, renderConnBanner, preloadGame } fr
 import { openPicker, LOOKS } from './picker.js';
 import { openReport, logSocket, sendWaiting } from './report.js';
 
-const GAME_TITLES = { kwiplash: 'Smart Mouth', 'fish-and-slips': 'Fish and Slips' };
+const GAME_TITLES = { kwiplash: 'Smart Mouth', 'fish-and-slips': 'Fish and Slips', potholes: 'Potholes' };
 const MAX_NAME = 24; // the server's limit
 
 const app = document.getElementById('app');

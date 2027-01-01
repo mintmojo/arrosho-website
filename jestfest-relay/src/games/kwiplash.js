@@ -23,6 +23,8 @@
 // *internal* points across all three rounds gets the game's BR award.
 // ---------------------------------------------------------------------
 
+import { SHARED, blanks } from "./shared-prompts.js";
+
 // PROMPTS — copied verbatim from Kwiplash.md's numbered list (1-60), in
 // the exact order and wording written there.
 const PROMPTS = [
@@ -308,15 +310,28 @@ export default class Kwiplash {
 
   // -- round / prompt setup -------------------------------------------------
 
+  /** Shared prompts that fit tonight: one blank at most, from the decks picked
+   *  in Potholes (or just the clean one), and not already used tonight. */
+  sharedPrompts() {
+    const night = this.ctx.night || {};
+    const packs = night.packs || ["family-friendly"];
+    const seen = night.seenShared || [];
+    return SHARED.map(([text, pack], i) => (packs.includes(pack) && blanks(text) < 2 && !seen.includes(i) ? `s${i}` : null)).filter(Boolean);
+  }
+
   drawPrompt() {
     if (!this.promptDeck || this.promptDeck.length === 0) {
       this.promptDeck = shuffle(
-        PROMPTS.map((_, i) => i),
+        [...PROMPTS.map((_, i) => i), ...this.sharedPrompts()],
         () => this.ctx.random()
       );
     }
     const idx = this.promptDeck.pop();
-    return PROMPTS[idx];
+    if (typeof idx === "number") return PROMPTS[idx];
+    // "s2" is prompt 2 of the list shared with Potholes.
+    const n = Number(idx.slice(1));
+    if (this.ctx.night) this.ctx.night.seenShared = [...new Set([...(this.ctx.night.seenShared || []), n])];
+    return SHARED[n][0];
   }
 
   /**

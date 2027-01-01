@@ -17,10 +17,11 @@
 import SmokeGame from "./_smoke.js";
 import Kwiplash from "./kwiplash.js";
 import FishAndSlips from "./fish-and-slips.js";
+import Potholes from "./potholes.js";
 
 const registry = {};
 
-for (const GameClass of [SmokeGame, Kwiplash, FishAndSlips]) {
+for (const GameClass of [SmokeGame, Kwiplash, FishAndSlips, Potholes]) {
   if (GameClass && GameClass.id) {
     registry[GameClass.id] = GameClass;
   }

@@ -2,6 +2,8 @@
 import { pathToFileURL } from 'url';
 const [,, src, N='1500', only] = process.argv;
 const { Room } = await import(pathToFileURL(src + '/room.js'));
+const { SHARED, blanks } = await import(pathToFileURL(src + '/games/shared-prompts.js'));
+const { PROMPTS, RESPONSES } = await import(pathToFileURL(src + '/games/potholes-deck.js'));
 let clock = 1.8e12;
 Room.prototype.now = () => clock;
 const errs = []; Room.prototype.logGameError = (w, e) => errs.push(w + ': ' + (e?.stack || e).toString().split('\n').slice(0,2).join(' | '));
@@ -47,6 +49,21 @@ function scan(sim) {
   const room = sim.st.get('meta'); if (!room || room.state !== 'in-game') return;
   const g = G(sim), seated = new Set(sim.st.get('players').map(p => p.id));
   for (const w of [sim.tv, ...sim.live().map(p => p.w)]) for (const t of ['display', 'controller']) if (w.last[t]) { const j = JSON.stringify(w.last[t]); if (/"name":"\?"|undefined|NaN/.test(j)) bad('screen shows a "?" player', w.last[t].view); }
+  if (room.currentGame === 'kwiplash' && g) for (const m of [...(g.matchups || []), g.finalRound].filter(Boolean)) { const c = SHARED.find(c => c[0] === m.promptText); if (c) { sharedN++; if (!(room.night?.packs || ['family-friendly']).includes(c[1])) bad('Smart Mouth: shared prompt from a deck that is off', c[0]); if (blanks(c[0]) > 1) bad('Smart Mouth: two-blank prompt'); } }
+  if (room.currentGame === 'potholes' && g?.cur) { const c = SHARED.find(c => c[0] === g.cur.text); if (c) { sharedN++; if (!g.packs.includes(c[1]) || (c[2] && g.packs.includes('unhinged'))) bad('Potholes: shared prompt that should be out', c[0]); } }
+  if (room.currentGame === 'potholes' && g && g.phase !== 'setup') {
+    const all = [...g.drawPile, ...g.discard, ...Object.values(g.players).flatMap(p => p.hand), ...(['submit', 'judging'].includes(g.phase) ? Object.values(g.cur.plays).flat() : [])];
+    if (new Set(all).size !== all.length) bad('Potholes: the same card is in two places');
+    const wild = g.packs.includes('unhinged');
+    for (const c of all) if (c[0] === 'r') { const [, pack, kids] = RESPONSES[+c.slice(1)]; if (!g.packs.includes(pack)) bad('Potholes: card from a pack that is off'); if (wild && kids) bad('Potholes: a card with kids in it while Unhinged is on'); }
+    if (wild && g.cur && PROMPTS.find(p => p[0] === g.cur.text)?.[2]) bad('Potholes: a prompt with kids in it while Unhinged is on');
+    for (const [id, p] of Object.entries(g.players)) { if (p.tokens < 0) bad('Potholes: spent a token they did not have'); if (p.hand.length > 11 + 1) bad('Potholes: hand too big', p.hand.length); if (!seated.has(id)) bad('Potholes: ghost player'); }
+    if (g.phase === 'submit' && g.players[g.cur.judge] && g.cur.plays[g.cur.judge]) bad('Potholes: the judge played a card');
+    if (g.x < 2 || g.x > 5) bad('Potholes: X out of range', g.x);
+    const tv = sim.tv.last.display;
+    if (sim.tv.open && tv?.view === 'submit') { const t = JSON.stringify(tv.data); for (const [id, p] of Object.entries(g.players)) if (p.hand.some(c => c[0] === 'r' && t.includes(RESPONSES[+c.slice(1)][0]))) bad('Potholes: the TV shows a secret card'); }
+    if (tv?.view === 'judging') for (const w of [sim.tv, ...sim.live().map(p => p.w)]) { const f = w.last.display || w.last.controller; if (f?.view !== 'judging') continue; const { judge, rows, ...rest } = f.data; /* rows is the public scoreboard */ const t = JSON.stringify(rest); for (const id of g.cur.shown) if (t.includes(id)) bad('Potholes: judging gives away who wrote what'); }
+  }
   if (room.currentGame === 'fish-and-slips') {
     for (const id of Object.keys(g.stashes)) if (!seated.has(id)) { bad('F&S: ghost score of someone who left skews the Market'); break; }
     const nc = new Set([...(g.poach?.candidateIds || []), ...g.duelStack.filter(d => d.reason === 'newcomer').flatMap(d => d.candidateIds)]);
@@ -66,14 +83,22 @@ async function act(sim, p, wild) {
       const b = d.myBallot || { gold: null, silver: null, bronze: null }; const used = new Set(Object.values(b)); const free = d.entries.filter(e => !used.has(e.playerId)); const slot = ['gold', 'silver', 'bronze'].find(k => !b[k]); if (slot && free.length) await a('ballot', { ...b, [slot]: pick(free).playerId }); break; }
     case 'bidding': if (!d.hasSubmitted) await a('bid', { value: chance(.35) ? 5 : Math.floor(rnd() * (chance(.3) ? 60 : 14)), slip: chance(d.canSlip === false ? .05 : .3) }); break;
     case 'duel-vote': if (d.isVoter && !d.myVote) await a('duelVote', { candidateId: pick(d.duel.candidates).id }); break;
+    case 'submit': if (d.hand?.length) { const c = [...d.hand].sort(() => rnd() - .5).slice(0, d.need).map(x => x.id); await a(wild && chance(.3) ? 'choose' : 'play', { cards: c }); } break;
+    case 'judging':
+      if (d.isJudge) { if (!wild || chance(.4)) await a('judge', { pick: Math.floor(rnd() * d.plays.length) }); }
+      else if (d.tool === 'pave') { if (chance(.15)) await a('pave-stop'); else if (chance(.6)) await a('pave', { text: 'made ' + Math.floor(rnd() * 1e4) }); }
+      else if (d.hand?.length) { const c = pick(d.hand).id; await a(...pick([['repave', { cards: d.hand.slice(0, 4).map(x => x.id) }], ['patch', { card: c, text: 'fixed ' + Math.floor(rnd() * 1e4) }], ['pave-start', {}]])); }
+      break;
+    case 'vote-keep': if (d.myVote === null) await a('vote', { n: d.n, keep: chance(.6) }); break;
+    case 'vote-pack': if (d.myVote === null) await a('vote', { n: d.n, pack: pick(['lds', 'family-friendly', 'unhinged']) }); break;
     case 'duel-race': if (d.isCandidate && chance(.6)) await a('duelRace', {}); break;
   }
 }
-const BTN = { reveal: 1, standings: 1, 'final-reveal': 1, revealed: 1 };
+const BTN = { setup: 1, result: 1, 'vote-done': 1, final: 1, reveal: 1, standings: 1, 'final-reveal': 1, revealed: 1 };
 const adv = (sim) => { const f = sim.tv.last.display; return sim.msg(sim.tv, 'advance', { view: f?.view, step: f?.step }); };
 async function game(seed) {
   curSeed = seed; S = seed; const sim = new Sim(); await sim.init(); const n = 2 + Math.floor(rnd() * 6); for (let i = 0; i < n; i++) await sim.join('P' + i);
-  const gid = only || (n >= 3 && chance(.5) ? 'kwiplash' : 'fish-and-slips'); if (gid === 'kwiplash' && n < 3) return;
+  const gid = only || (n >= 3 && chance(.6) ? pick(['kwiplash', 'potholes']) : 'fish-and-slips'); if (gid !== 'fish-and-slips' && n < 3) return;
   const clean = chance(.3); await sim.msg(sim.tv, 'start', { gameId: gid });
   let steps = 0, nj = 0;
   const state = () => sim.st.get('meta')?.state;
@@ -96,6 +121,9 @@ async function game(seed) {
       } }
     else if (r < .70) { hostAct = true; const v = sim.tv.last.display?.view; if (BTN[v]) { await press(); if (chance(.2)) { // double tap: second tap carries the screen the host was looking at
             const f = G(sim); } } else if (chance(.15)) await adv(sim); }
+    else if (gid === 'potholes' && r < .74) { const o = (key, value) => sim.msg(sim.tv, 'hostAction', { action: 'gameOption', key, value });
+      if (phase0 === 'setup') { await o('pack', pick(['lds', 'family-friendly', 'unhinged', 'nope'])); await o('turns', pick([1, 2, 9])); } else await o('x', pick(['auto', 2, 5, 99]));
+      if (chance(.3)) { await o('pause', true); await sim.tick(90000); scan(sim); await o('pause', false); } }
     else if (r < .73) { // host taps "go without" twice quickly: 2nd tap was aimed at the same screen
       const f = sim.tv.last.display; if (f && (f.view === 'bidding' || f.view === 'duel-vote')) { const rp = G(sim)?.roundsPlayed; const m = { view: f.view, step: f.step }; await sim.msg(sim.tv, 'advance', m); const mid = G(sim); await sim.msg(sim.tv, 'advance', m); const g2 = G(sim); if (mid?.phase === 'revealed' && g2?.phase !== 'revealed') bad('F&S: double-tapping the skip button skips the results screen'); } }
     else if (r < .80) { const p = pick(sim.live()); if (p && sim.live().length > 1) await sim.drop(p.w); }
@@ -109,14 +137,15 @@ async function game(seed) {
   // liveness: everyone comes back and plays properly; the game must finish
   for (const p of sim.players) if (!p.w.open) await sim.rejoin(p);
   let k = 0; const live0 = G(sim)?.roundsPlayed;
-  while (state() === 'in-game' && k++ < 600) { for (const p of sim.live()) await act(sim, p); if (BTN[sim.tv.last.display?.view]) await press(); await sim.tick(500); scan(sim); }
+  while (state() === 'in-game' && k++ < 1500) { for (const p of sim.live()) await act(sim, p); if (BTN[sim.tv.last.display?.view]) await press(); await sim.tick(500); scan(sim); }
+  for (const c of sim.st.get('meta')?.memory?.potholes?.kept || []) keptN++;
   if (state() === 'in-game') bad('game never finishes even with everyone playing', sim.tv.last.display?.view);
   else done++;
-  if (state() === 'lobby' && !sim.st.get('players').some(p => p.brTotal > 0)) bad('game finished and nobody got a Bragging Rights point', gid);
+  if (state() === 'lobby' && gid !== 'potholes' && !sim.st.get('players').some(p => p.brTotal > 0)) bad('game finished and nobody got a Bragging Rights point', gid);
   total++;
 }
-let done = 0, total = 0, oracleN = 0;
+let done = 0, total = 0, oracleN = 0, keptN = 0, sharedN = 0;
 for (let i = 1; i <= +N; i++) { try { await game(i); } catch (e) { bad('HARNESS ' + e.message.slice(0, 80), e.stack.split('\n')[1]); } }
-console.log(`games ${total}, finished ${done}, payouts checked ${oracleN}`);
+console.log(`games ${total}, finished ${done}, payouts checked ${oracleN}, cards voted in ${keptN}, shared prompts seen ${sharedN}`);
 for (const [k, v] of [...viol].sort((a, b) => b[1].n - a[1].n)) console.log(String(v.n).padStart(6), k, '\n         ', v.ex.join('\n          ').slice(0, 420));
 if (!viol.size) console.log('NO PROBLEMS FOUND');

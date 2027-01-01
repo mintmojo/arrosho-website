@@ -63,6 +63,14 @@
       </div>
       <div class="jf-game-art" id="art-fish" aria-hidden="true"></div>
     </a>
+    <a class="jf-game jf-game-road pp-card" data-game="potholes" href="display.html?game=potholes">
+      <div class="jf-game-text">
+        <h2 class="pp-title">Potholes</h2>
+        <p>Fill in the blank. The judge picks.</p>
+        <span class="pp-pill">3 or more players</span>
+      </div>
+      <div class="jf-game-art" id="art-road" aria-hidden="true"></div>
+    </a>
   </div>
 
   <section class="jf-offline">
@@ -118,9 +126,11 @@
   // updates this page too.
   import { propHat, bigMouth } from './js/party.js';
   import { boat } from './js/cats.js';
+  import { car, cone } from './js/cars.js';
 
   document.getElementById('art-tv').append(...[0, 1, 2].map(propHat));
   document.getElementById('art-mouth').append(bigMouth({ hat: true }));
+  document.getElementById('art-road').append(car(1), car(3), car(4), cone());
   document.getElementById('art-fish').append(...[[3, 2, 16], [0, 1, 40], [8, 0, 28]].map(([n, seat, haul]) => boat({ n, seat }, { haul })));
 </script>
 <script>

@@ -58,6 +58,15 @@
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 60'%3E%3Cpath d='M-6 9 Q12 -1 30 9 T66 9 T102 9 V80 H-6 Z' fill='%232FA8F0' stroke='%23141414' stroke-width='6'/%3E%3C/svg%3E") 0 0 / auto 100% repeat-x;
 }
 
+/* the third game gets the whole row */
+.jf-game-road{grid-column:1/-1; height:250px; background:repeating-conic-gradient(from 0deg at 62% 76%, #0E9F57 0 12deg, #2BC46F 0 24deg);}
+.jf-game-road .pp-pill{z-index:4;}
+.jf-game-road::after{content:""; position:absolute; left:0; right:0; bottom:0; height:62px; border-top:6px solid var(--ink); background:repeating-linear-gradient(90deg, #FFD02E 0 48px, transparent 0 84px) 0 26px / 100% 7px no-repeat #33353D;}
+.jf-game-road svg{position:absolute; z-index:1; bottom:24px; width:15.5%; height:auto;}
+.jf-game-road svg:nth-of-type(1){left:33%;} .jf-game-road svg:nth-of-type(2){left:49.5%;} .jf-game-road svg:nth-of-type(3){left:66%;} .jf-game-road svg:nth-of-type(4){left:84%; width:13%;}
+.jf-game-road .pp-prop{animation:none;}
+.jf-game-road:hover .pp-prop{animation:pp-spin .5s linear infinite;}
+
 /* ---------- the rest ---------- */
 .jf-offline{margin-top:44px;}
 .jf-home .jf-offline h2{font-size:30px; text-align:center;}
@@ -85,6 +94,9 @@
 }
 @media (max-width:600px){
   .jf-games,.jf-offline-grid{grid-template-columns:1fr;} .jf-offline-grid{gap:12px;}
+}
+@media (max-width:600px){
+  .jf-game-road{height:270px;} .jf-game-road svg{width:29%;} .jf-game-road svg:nth-of-type(1){left:4%;} .jf-game-road svg:nth-of-type(2){left:36%;} .jf-game-road svg:nth-of-type(3){display:none;} .jf-game-road svg:nth-of-type(4){left:70%; width:25%;}
 }
 @media (max-width:350px){
   .jf-home h2{font-size:30px;} .jf-game h2{font-size:34px;} .jf-tv{flex-basis:98px; border-width:6px;} .jf-tv b{font-size:17px;} .jf-game-mouth svg{width:36%;} .jf-home h2 + p{font-size:17px;}

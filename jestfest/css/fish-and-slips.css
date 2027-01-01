@@ -13,7 +13,7 @@ body[data-game="fish-and-slips"]::before{
 .fs-top .pp-kicker{font-size:calc(var(--u)*1.9);}
 .fs-top .pp-title{font-size:calc(var(--u)*4.2);}
 .fs-top[data-len="long"] .pp-title{font-size:calc(var(--u)*3.2);}
-.fs-top p{font-size:calc(var(--u)*1.9); line-height:1.25; margin-top:calc(var(--u)*.3);}
+.fs-top p{font-size:calc(var(--u)*1.75); line-height:1.2; margin-top:calc(var(--u)*.3); text-wrap:balance;}
 .fs-mid{min-height:0; display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*4);}
 .fs-stack{min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:calc(var(--u)*1); justify-items:center;}
 .fs-market{flex:0 0 auto; text-align:center;}
@@ -126,3 +126,6 @@ body.jf-controller[data-game="fish-and-slips"] .jf-controller-body > div{flex:1;
 .fs-ph .pp-clock{width:92px; height:92px; font-size:50px; margin:14px auto 0;}
 .fs-bigfish .pp-fish{width:min(74vw,300px); height:auto; margin:0 auto;}
 @media (max-width:350px){ .fs-form .jf-tap-option{gap:9px; padding:10px 12px;} .fs-form .jf-tap-option .fs-bribe{width:46px; height:46px;} }
+/* big groups: every row of fish counts */
+.fs-tv .fs-top:has(~ .fs-stack) p{line-height:1.15;}
+.fs-casts .pp-pill{line-height:1;}
